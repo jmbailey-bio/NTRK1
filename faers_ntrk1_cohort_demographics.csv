@@ -1,0 +1,7 @@
+drug,n_ps_global,n_any_role_global,n_ps_solid_oncology,n_ps_non_nsclc_solid,n_ps_nsclc_only,pct_ps_nsclc_among_solid,n_ps_pediatric_lt18,pct_ps_pediatric_of_known_age,n_ps_monotherapy,median_age_yr,age_iqr_yr,pct_female_known_sex,death_de_global_n,death_de_global_pct,hosp_ho_global_n,hosp_ho_global_pct,death_de_solid_pct
+larotrectinib,719,803,477,435,42,8.81,81,20.15,476,53.5,25.0-67.0,50.41,132,18.36,137,19.05,20.75
+entrectinib,1513,1648,1191,728,463,38.87,40,4.2,927,62.0,50.0-73.0,57.47,236,15.6,320,21.15,14.78
+repotrectinib,240,274,103,67,36,34.95,4,2.44,151,63.5,53.0-73.0,65.31,33,13.75,61,25.42,12.62
+selitrectinib,0,11,0,0,0,,0,,0,,,,0,,0,,
+taletrectinib,119,121,86,47,39,45.35,0,0.0,63,61.5,53.2-73.0,55.71,15,12.61,37,31.09,13.95
+zurletrectinib,0,0,0,0,0,,0,,0,,,,0,,0,,
