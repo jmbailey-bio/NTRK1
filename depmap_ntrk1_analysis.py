@@ -4,9 +4,10 @@
 Quantifies the dual false-negative / false-positive CRISPR essentiality paradox in NTRK1:
   1. Single-nucleotide sgRNA fusion-breakpoint audit mapping every Avana (n=4), KY (n=5),
      and Humagne (n=2 dual-guide pairs / 4 spacers) NTRK1 guide plus Avana/KY TPM3 guides
-     against canonical GRCh38 NM_002529.4 (NTRK1, 17 exons) and NM_153649.4 / NM_152263.4
-     (TPM3) exon boundaries and the KM12 (ACH-000969) TPM3(ex7)-NTRK1(ex10) breakpoint
-     (chr1:154,170,400:- / chr1:156,874,571:+).
+     against canonical GRCh38 NM_002529.4 (NTRK1, 17 exons) and non-muscle NM_001043351.2
+     (8 exons, Exon 7 breakpoint; equivalent to MANE Select NM_153649.4 Exon 7 and
+     skeletal-muscle NM_152263.4 Exon 8) relative to KM12 (ACH-000969) TPM3(ex7)-NTRK1(ex10)
+     breakpoints (chr1:154,170,400:- [154 rds] / chr1:154,169,305:- [93 rds] -> chr1:156,874,571:+).
   2. Built-in 5' fusion-partner positive control (TPM3 Chronos in KM12 vs all Bowel CRC
      lines) + downstream TRKA signaling adapter co-dependencies (GRB2, SHC1, PTPN11,
      BCL2L1, MYC) and E3 ligase expression/essentiality (CRBN, VHL).
@@ -169,8 +170,9 @@ def run_sgrna_breakpoint_audit() -> tuple[pd.DataFrame, dict[str, Any]]:
         ensure_file(fn, FIGSHARE_URLS[fn])
 
     ntrk1_tx, _, ntrk1_exons = load_exons(CACHE_DIR / "ucsc_refseq_ntrk1.json", "NM_002529", "NTRK1")
-    tpm3_tx, _, tpm3_exons = load_exons(CACHE_DIR / "ucsc_refseq_tpm3.json", "NM_152263", "TPM3")
-    tpm3_alt_tx, _, tpm3_alt_exons = load_exons(CACHE_DIR / "ucsc_refseq_tpm3.json", "NM_153649", "TPM3")
+    # Primary non-muscle 8-exon TPM3 isoform containing all 9 Avana+KY guide regions (Exon 7 = chr1:154,170,400:-)
+    tpm3_tx, _, tpm3_exons = load_exons(CACHE_DIR / "ucsc_refseq_tpm3.json", "NM_001043351", "TPM3")
+    tpm3_musc_tx, _, tpm3_musc_exons = load_exons(CACHE_DIR / "ucsc_refseq_tpm3.json", "NM_152263", "TPM3")
     geff = pd.read_csv(CACHE_DIR / "CRISPRInferredGuideEfficacy.csv")
     eff_map = dict(zip(geff["sgRNA"], geff["Efficacy"]))
 
@@ -185,6 +187,7 @@ def run_sgrna_breakpoint_audit() -> tuple[pd.DataFrame, dict[str, Any]]:
             used = bool(r["UsedByChronos"])
             if gene == "NTRK1":
                 exon = map_pos_to_exon(pos, ntrk1_exons)
+                alt_exon = ""
                 domain = ntrk1_domain_for_exon(exon)
                 dist_bp = pos - KM12_NTRK1_RIGHT_BP
                 retained = pos >= KM12_NTRK1_RIGHT_BP
@@ -192,14 +195,13 @@ def run_sgrna_breakpoint_audit() -> tuple[pd.DataFrame, dict[str, Any]]:
                 bp_ref = KM12_NTRK1_RIGHT_BP
             else:
                 exon = map_pos_to_exon(pos, tpm3_exons)
-                if not exon.startswith("Exon"):
-                    alt_ex = map_pos_to_exon(pos, tpm3_alt_exons)
-                    if alt_ex.startswith("Exon"):
-                        exon = f"{alt_ex} ({tpm3_alt_tx})"
-                    elif abs(pos - 154172978) <= 2:
-                        exon = "Exon 5 splice boundary"
-                domain = "Coiled-coil 5' Partner (RETAINED)" if pos >= KM12_TPM3_LEFT_BP else "C-term TPM3 (deleted)"
-                # TPM3 is on '-' strand; >= 154,170,400 is upstream (5' retained)
+                if not exon.startswith("Exon") and abs(pos - 154172978) <= 2:
+                    exon = "Exon 4 splice boundary (+1 bp)"
+                m_ex = map_pos_to_exon(pos, tpm3_musc_exons)
+                if not m_ex.startswith("Exon") and abs(pos - 154172978) <= 2:
+                    m_ex = "Exon 5 splice boundary (+1 bp)"
+                alt_exon = f"{tpm3_musc_tx}:{m_ex}"
+                domain = "Coiled-coil 5' Partner (RETAINED side)" if pos >= KM12_TPM3_LEFT_BP else "C-term TPM3 (deleted)"
                 dist_bp = pos - KM12_TPM3_LEFT_BP
                 retained = pos >= KM12_TPM3_LEFT_BP
                 tx = tpm3_tx
@@ -214,6 +216,7 @@ def run_sgrna_breakpoint_audit() -> tuple[pd.DataFrame, dict[str, Any]]:
                 "GRCh38_Pos": pos,
                 "Guide_Strand": strand,
                 "Mapped_Exon": exon,
+                "Alt_Isoform_Exon": alt_exon,
                 "Protein_Domain": domain,
                 "KM12_Fusion_Breakpoint": bp_ref,
                 "Signed_Dist_From_Breakpoint_bp": dist_bp,
@@ -243,6 +246,7 @@ def run_sgrna_breakpoint_audit() -> tuple[pd.DataFrame, dict[str, Any]]:
                 "GRCh38_Pos": pos,
                 "Guide_Strand": strand,
                 "Mapped_Exon": exon,
+                "Alt_Isoform_Exon": "",
                 "Protein_Domain": domain,
                 "KM12_Fusion_Breakpoint": KM12_NTRK1_RIGHT_BP,
                 "Signed_Dist_From_Breakpoint_bp": dist_bp,
@@ -365,10 +369,11 @@ def main() -> None:
     sub_cn_unex = sub_cn[sub_cn["NTRK1_Expr"] < 0.5]
     rho_cn_u, p_cn_u = stats.spearmanr(sub_cn_unex["NTRK1_CN"], sub_cn_unex["NTRK1_Chronos"])
 
-    # Compare CN of top 10 most negative NTRK1 Chronos lines vs remaining lines (Mann-Whitney U)
+    # Compare CN of top 10 most negative NTRK1 Chronos lines vs remaining lines (Mann-Whitney U, two-sided & one-sided)
     top10_neg = sub_cn.sort_values("NTRK1_Chronos").head(10)
     rest_neg = sub_cn.sort_values("NTRK1_Chronos").iloc[10:]
-    mw_cn_stat, mw_cn_p = stats.mannwhitneyu(top10_neg["NTRK1_CN"], rest_neg["NTRK1_CN"], alternative="greater")
+    mw_cn_stat, mw_cn_p_two = stats.mannwhitneyu(top10_neg["NTRK1_CN"], rest_neg["NTRK1_CN"], alternative="two-sided")
+    _, mw_cn_p_gt = stats.mannwhitneyu(top10_neg["NTRK1_CN"], rest_neg["NTRK1_CN"], alternative="greater")
 
     # 3. Build curated models summary CSV (all NTRK fusion lines + top 15 NTRK1-expressing + top 12 most negative NTRK1 Chronos)
     sel_ids = set(ntrk_f["ModelID"].unique())
@@ -578,7 +583,8 @@ def main() -> None:
         "top10_neg_chronos_cn_vs_rest": {
             "top10_median_cn": clean_zero(top10_neg["NTRK1_CN"].median(), 2),
             "rest_median_cn": clean_zero(rest_neg["NTRK1_CN"].median(), 2),
-            "mann_whitney_p_greater": float(mw_cn_p),
+            "mann_whitney_p_two_sided": float(mw_cn_p_two),
+            "mann_whitney_p_greater": float(mw_cn_p_gt),
         },
     }
     (CACHE_DIR / "depmap_ntrk1_meta.json").write_text(json.dumps(meta_out, indent=2) + "\n", encoding="utf-8")

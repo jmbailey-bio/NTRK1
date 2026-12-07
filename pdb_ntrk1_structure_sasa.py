@@ -10,13 +10,14 @@ human TRKB [4AT3, Q16620] + human TRKC [6KZD, Q16288]):
   2. Quantitative DFG-in vs DFG-out classification (Phe669 CZ -> Lys544 NZ & Glu560 CD).
   3. Direct heavy-atom resistance geometry against experimental 7VKN Arg595 (G595R),
      8J5W Leu589 (F589L), WT Phe589, xDFG Gly667 (G667C steric liability), and Cys656.
-  4. 160-point Fibonacci Shrake-Rupley SASA (1.40 A probe) on Biological Assembly 1
-     (monomer Chain A + ligand) AND true crystallographic space-group symmetry-mate
-     lattice environment generated via gemmi across neighboring unit cells (dx,dy,dz in {-1,0,+1}),
-     quantifying true non-trivial crystal-packing Delta-SASA on ligand exit atoms and lysines.
-  5. Strict resolved-NZ surface lysine audit within 10-25 A (and 30 A) of each ligand's
-     top solvent-exposed outward exit vector, disclosing resolution, B-factors, and missing loops,
-     plus TRKA vs TRKB/TRKC paralog lysine divergence for selective degrader rationale.
+  4. 160-point Fibonacci Shrake-Rupley SASA (1.40 A probe) on the isolated kinase monomer
+     (Chain A + ligand; excluding zero-occupancy model atoms) AND true crystallographic
+     space-group symmetry-mate lattice environment generated via gemmi using exact dynamic
+     fractional-coordinate unit-cell bounds, quantifying true non-trivial crystal-packing
+     Delta-SASA on ligand exit atoms and lysines.
+  5. Strict positive-occupancy resolved-NZ surface lysine audit within 10-25 A (and 30 A)
+     of each ligand's top solvent-exposed outward exit vector, disclosing resolution,
+     B-factors, and missing loops, plus TRKA vs TRKB/TRKC paralog lysine divergence.
 
 100% portable: uses Path(__file__).resolve().parent and .cache/pdb/.
 """
@@ -56,7 +57,7 @@ STRUCTURES = [
     ("8J5X", "TRKA", "G595R", "A4U (Type II G595R/F589L)",    "A4U", "Type II DFG-out",       589, 595, 667, 668, 668, 692),
     ("4YNE", "TRKA", "WT",    "4EK (Laro-class 2-Ph-pyrr)",   "4EK", "Type I (Laro-class)",   589, 595, 667, 668, 668, 692),
     ("4AOJ", "TRKA", "WT",    "AZ-23 (Type I)",               "V4Z", "Type I (1st-gen)",      589, 595, 667, 668, 668, 692),
-    ("5WR7", "TRKA", "WT",    "CH7057288 (Type I)",           "RCH", "Type I Selective",      589, 595, 667, 668, 668, 692),
+    ("5WR7", "TRKA", "WT",    "CH7057288 (Type I1/2)",        "RCH", "Type I1/2 DFG-out",     589, 595, 667, 668, 668, 692),
     ("5JFX", "TRKA", "WT",    "PF-06273340 (Phase 1)",        "6K4", "Type II DFG-out",       589, 595, 667, 668, 668, 692),
     ("5JFW", "TRKA", "WT",    "PF-05247452 (1.52 A)",         "6K2", "Type II DFG-out",       589, 595, 667, 668, 668, 692),
     ("4PMP", "TRKA", "WT",    "31W (Type II 1.80 A)",         "31W", "Type II DFG-out",       589, 595, 667, 668, 668, 692),
@@ -223,23 +224,23 @@ def extract_heavy_atoms_from_chain_and_lig(
         seen_names: set[str] = set()
         for atom in res:
             el = atom.element.name.upper()
-            if el == "H" or atom.name in seen_names:
+            if el == "H" or atom.occ <= 0.0 or atom.name in seen_names:
                 continue
             seen_names.add(atom.name)
             coords.append([atom.pos.x, atom.pos.y, atom.pos.z])
             radii.append(VDW_RADII.get(el, 1.70))
-            meta.append({"kind": "protein", "resnum": res.seqid.num, "resname": res.name.strip(), "atom": atom.name.strip(), "elem": el, "bfac": atom.b_iso})
+            meta.append({"kind": "protein", "resnum": res.seqid.num, "resname": res.name.strip(), "atom": atom.name.strip(), "elem": el, "bfac": atom.b_iso, "occ": atom.occ})
 
     if lig is not None:
         seen_l: set[str] = set()
         for atom in lig:
             el = atom.element.name.upper()
-            if el == "H" or atom.name in seen_l:
+            if el == "H" or atom.occ <= 0.0 or atom.name in seen_l:
                 continue
             seen_l.add(atom.name)
             coords.append([atom.pos.x, atom.pos.y, atom.pos.z])
             radii.append(VDW_RADII.get(el, 1.70))
-            meta.append({"kind": "ligand", "resnum": lig.seqid.num, "resname": lig.name.strip(), "atom": atom.name.strip(), "elem": el, "bfac": atom.b_iso})
+            meta.append({"kind": "ligand", "resnum": lig.seqid.num, "resname": lig.name.strip(), "atom": atom.name.strip(), "elem": el, "bfac": atom.b_iso, "occ": atom.occ})
 
     return np.asarray(coords, dtype=float), np.asarray(radii, dtype=float), meta
 
@@ -263,7 +264,7 @@ def build_crystal_lattice_environment(
             seen: set[str] = set()
             for atom in res:
                 el = atom.element.name.upper()
-                if el == "H" or atom.name in seen:
+                if el == "H" or atom.occ <= 0.0 or atom.name in seen:
                     continue
                 seen.add(atom.name)
                 asu_coords.append([atom.pos.x, atom.pos.y, atom.pos.z])
@@ -292,16 +293,30 @@ def build_crystal_lattice_environment(
     orth_vec = np.array([cell.orth.vec.x, cell.orth.vec.y, cell.orth.vec.z], dtype=float)
     asu_frac = asu_c @ frac_mat.T + frac_vec
 
-    # Pre-check monomer centroid for fast deduplication against self
+    # Compute exact target fractional bounding box across all 8 Cartesian box corners
+    corners = np.array(
+        [[x, y, z] for x in (t_min[0], t_max[0]) for y in (t_min[1], t_max[1]) for z in (t_min[2], t_max[2])],
+        dtype=float,
+    )
+    corners_frac = corners @ frac_mat.T + frac_vec
+    tf_min = corners_frac.min(axis=0)
+    tf_max = corners_frac.max(axis=0)
+
+    # Generate all symmetry images whose fractional bounding box intersects target box
     ops = list(sg.operations())
     for op in ops:
         rot = np.array(op.rot, dtype=float) / float(op.DEN)
         tran = np.array(op.tran, dtype=float) / float(op.DEN)
         base_f = asu_frac @ rot.T + tran
         is_identity = np.allclose(rot, np.eye(3)) and np.allclose(tran, np.zeros(3))
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for dz in (-1, 0, 1):
+        bf_min = base_f.min(axis=0)
+        bf_max = base_f.max(axis=0)
+        dx_lo, dx_hi = int(math.floor(tf_min[0] - bf_max[0])), int(math.ceil(tf_max[0] - bf_min[0]))
+        dy_lo, dy_hi = int(math.floor(tf_min[1] - bf_max[1])), int(math.ceil(tf_max[1] - bf_min[1]))
+        dz_lo, dz_hi = int(math.floor(tf_min[2] - bf_max[2])), int(math.ceil(tf_max[2] - bf_min[2]))
+        for dx in range(dx_lo, dx_hi + 1):
+            for dy in range(dy_lo, dy_hi + 1):
+                for dz in range(dz_lo, dz_hi + 1):
                     shift = np.array([dx, dy, dz], dtype=float)
                     if is_identity and dx == 0 and dy == 0 and dz == 0:
                         # Include other chains in the same ASU (e.g., Chain B in homodimer ASU)
@@ -378,9 +393,23 @@ def atom_pos(res: gemmi.Residue | None, atom_name: str) -> np.ndarray | None:
     if res is None:
         return None
     a = res.find_atom(atom_name, "*")
-    if a is None:
+    if a is None or a.occ <= 0.0:
         return None
     return np.array([a.pos.x, a.pos.y, a.pos.z], dtype=float)
+
+
+def virtual_l_cb_pos(res: gemmi.Residue | None) -> np.ndarray | None:
+    """Reconstruct ideal tetrahedral L-amino-acid C-beta position from backbone N, CA, C."""
+    n = atom_pos(res, "N")
+    ca = atom_pos(res, "CA")
+    c = atom_pos(res, "C")
+    if n is None or ca is None or c is None:
+        return None
+    b = ca - n
+    cvec = c - ca
+    a = np.cross(b, cvec)
+    cb = -0.58273431 * a + 0.56802827 * b - 0.54067466 * cvec + ca
+    return cb
 
 
 def main() -> None:
@@ -490,9 +519,11 @@ def main() -> None:
         top_exit_sasa_mono = None
         top_exit_sasa_lat = None
         d_min_arg595 = None
+        d_min_native_arg595 = None
         d_min_leu589 = None
         d_min_phe589 = None
         d_min_g667_ca = None
+        d_min_g667_vcb = None
         d_min_c656_sg = None
         mean_lig_b = None
         n_lys_10_25 = 0
@@ -517,10 +548,23 @@ def main() -> None:
             d_min_leu589 = clean_zero(float(np.min(np.linalg.norm(lig_c_al[:, None, :] - leu589_atoms_ref[None, :, :], axis=2))), 2)
             d_min_phe589 = clean_zero(float(np.min(np.linalg.norm(lig_c_al[:, None, :] - phe589_atoms_ref[None, :, :], axis=2))), 2)
 
-            # Native-frame distances to xDFG Gly667 CA and Cys656 SG (or orthologues)
+            # Native-frame Arg595 distance when G595R is natively crystallized (7VKN, 8J5X)
+            sf_res_obj = rmap.get(sf_res + iso_shift)
+            if sf_res_obj is not None and sf_res_obj.name.strip().upper() == "ARG":
+                nat_arg_pts = np.array(
+                    [[a.pos.x, a.pos.y, a.pos.z] for a in sf_res_obj if a.element.name != "H" and a.occ > 0.0 and a.name not in {"N", "CA", "C", "O"}],
+                    dtype=float,
+                )
+                if len(nat_arg_pts) > 0:
+                    d_min_native_arg595 = clean_zero(float(np.min(np.linalg.norm(lig_c[:, None, :] - nat_arg_pts[None, :, :], axis=2))), 2)
+
+            # Native-frame distances to xDFG Gly667 CA, virtual L-C-beta, and Cys656 SG (or orthologues)
             g667_ca = atom_pos(rmap.get(xdfg_act), "CA")
             if g667_ca is not None:
                 d_min_g667_ca = clean_zero(float(np.min(np.linalg.norm(lig_c - g667_ca, axis=1))), 2)
+            g667_vcb = virtual_l_cb_pos(rmap.get(xdfg_act))
+            if g667_vcb is not None:
+                d_min_g667_vcb = clean_zero(float(np.min(np.linalg.norm(lig_c - g667_vcb, axis=1))), 2)
             c656_sg = atom_pos(rmap.get(xdfg_act - 11), "SG")
             if c656_sg is not None:
                 d_min_c656_sg = clean_zero(float(np.min(np.linalg.norm(lig_c - c656_sg, axis=1))), 2)
@@ -645,9 +689,11 @@ def main() -> None:
             "Top_Exit_Mono_SASA_A2": top_exit_sasa_mono,
             "Top_Exit_Lattice_SASA_A2": top_exit_sasa_lat,
             "Min_Dist_7VKN_Arg595_G595R_A": d_min_arg595,
+            "Min_Dist_Native_Arg595_A": d_min_native_arg595,
             "Min_Dist_8J5W_Leu589_F589L_A": d_min_leu589,
             "Min_Dist_WT_Phe589_A": d_min_phe589,
             "Min_Dist_xDFG_Gly667_CA_A": d_min_g667_ca,
+            "Min_Dist_xDFG_Gly667_VirtualCB_A": d_min_g667_vcb,
             "Min_Dist_Cys656_SG_A": d_min_c656_sg,
             "Accessible_Lys_10_25A_Count": n_lys_10_25,
             "Top_Accessible_Lysines": best_lys_str,
@@ -670,7 +716,7 @@ def main() -> None:
     print("\n=== Top Crystal-Packing Delta-SASA Effects on Exit Atoms & Surface Lysines ===")
     print("Non-zero ligand crystal-packing Delta-SASA count:", int((sum_df["Lig_Crystal_Packing_Delta_SASA_A2"].fillna(0.0).abs() > 0.01).sum()))
     print("Non-zero lysine crystal-packing Delta-SASA count:", int((lys_df["Crystal_Packing_Delta_SASA_A2"].abs() > 0.01).sum()), "/", len(lys_df))
-    print(lys_df[lys_df["Crystal_Packing_Delta_SASA_A2"] < -10.0][["PDB_ID", "Kinase", "Lys_ResNum", "NZ_Dist_To_Exit_A", "SC_Mono_SASA_A2", "SC_Lattice_SASA_A2", "Crystal_Packing_Delta_SASA_A2"]].head(12).to_string(index=False))
+    print(lys_df.sort_values("Crystal_Packing_Delta_SASA_A2")[["PDB_ID", "Kinase", "Lys_ResNum", "NZ_Dist_To_Exit_A", "SC_Mono_SASA_A2", "SC_Lattice_SASA_A2", "Crystal_Packing_Delta_SASA_A2", "Accessible_10_25A_Window"]].head(15).to_string(index=False))
 
 
 if __name__ == "__main__":

@@ -75,6 +75,7 @@ CURATED_PANEL = [
     "HMGCS2", "CRBN", "VHL",
 ]
 
+# Ribosomal/translation and housekeeping bias prefix filter (includes TMSB-family & FAU/UBA52)
 RIBO_RE = re.compile(r"^(RPS|RPL|MRPS|MRPL|EEF1|EEF2|EIF1|TMSB|FAU|UBA52)")
 VALID_GENE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9\-]*$")
 
@@ -103,8 +104,9 @@ def run_de_full_library(
     is_raw_counts: bool,
     min_mean_expr: float = 1.0,
     paired: bool = False,
+    full_lib_sizes: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, int]:
-    """Full-library CPM normalization BEFORE gene filtering (for raw counts),
+    """Full-library CPM normalization BEFORE any gene/symbol filtering (for raw counts),
     followed by genome-wide two-sided Welch (or paired) t-test and BH-FDR."""
     all_cols = case_cols + ctrl_cols
     mat = expr_df[all_cols].apply(pd.to_numeric, errors="coerce").fillna(0.0)
@@ -113,7 +115,11 @@ def run_de_full_library(
     mat = mat[mat["__gene__"].str.len() > 0]
     if is_raw_counts:
         mat = mat.groupby("__gene__", sort=False)[all_cols].sum()
-        lib_sizes = mat.sum(axis=0).replace(0.0, np.nan)
+        lib_sizes = (
+            full_lib_sizes[all_cols].astype(float).replace(0.0, np.nan)
+            if full_lib_sizes is not None
+            else mat.sum(axis=0).replace(0.0, np.nan)
+        )
         norm = mat.div(lib_sizes, axis=1) * 1e6
     else:
         mat = mat.groupby("__gene__", sort=False)[all_cols].mean()
@@ -216,33 +222,37 @@ def analyze_all_geo_cohorts() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
             "ETV4_Log2FC": etv4_fc,
         })
 
-    # 1. GSE186207 (Larotrectinib on TRK fusion & WT TRK in human U87MG glioma)
-    df186 = pd.read_csv(CACHE_DIR / "GSE186207_Raw_count_table.csv.gz", sep="\t", low_memory=False)
-    df186 = df186.dropna(subset=["gene"]).set_index("gene")
+    # 1. GSE186207 (Larotrectinib on TRK fusion & WT TRK in human U87MG glioma — NTRK2/TRKB model)
+    df186_raw = pd.read_csv(CACHE_DIR / "GSE186207_Raw_count_table.csv.gz", sep="\t", low_memory=False)
+    cols186_fus = ["fus_loxo_1", "fus_loxo_2", "fus_loxo_3", "fus_loxo_4", "fus_dox_1", "fus_dox_2", "fus_dox_3", "fus_dox_4"]
+    cols186_wt = ["wt_loxo_1", "wt_loxo_2", "wt_loxo_3", "wt_loxo_4", "wt_dox_1", "wt_dox_2", "wt_dox_3", "wt_dox_4"]
+    lib186_fus = df186_raw[cols186_fus].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=0)
+    lib186_wt = df186_raw[cols186_wt].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=0)
+    df186 = df186_raw.dropna(subset=["gene"]).set_index("gene")
     de_186_fus, nraw_186 = run_de_full_library(
         df186,
         case_cols=["fus_loxo_1", "fus_loxo_2", "fus_loxo_3", "fus_loxo_4"],
         ctrl_cols=["fus_dox_1", "fus_dox_2", "fus_dox_3", "fus_dox_4"],
-        is_raw_counts=True, min_mean_expr=1.0,
+        is_raw_counts=True, min_mean_expr=1.0, full_lib_sizes=lib186_fus,
     )
     register(
         "GSE186207_TRKfus_Laro", "GSE186207", "39039193",
-        "U87MG glioma (SQSTM1-NTRK2 fusion)", "Larotrectinib (LOXO-101) vs Dox-induced fusion",
+        "U87MG glioma (SQSTM1-NTRK2/TRKB fusion)", "Larotrectinib (LOXO-101) vs Dox-induced fusion",
         "Same", "Full-library CPM -> log2(CPM+1)", 4, 4, de_186_fus, nraw_186,
     )
     de_186_wt, _ = run_de_full_library(
         df186,
         case_cols=["wt_loxo_1", "wt_loxo_2", "wt_loxo_3", "wt_loxo_4"],
         ctrl_cols=["wt_dox_1", "wt_dox_2", "wt_dox_3", "wt_dox_4"],
-        is_raw_counts=True, min_mean_expr=1.0,
+        is_raw_counts=True, min_mean_expr=1.0, full_lib_sizes=lib186_wt,
     )
     register(
         "GSE186207_TRKwt_Laro", "GSE186207", "39039193",
-        "U87MG glioma (WT TRK kinase)", "Larotrectinib (LOXO-101) vs Dox-induced WT TRK",
+        "U87MG glioma (WT NTRK2/TRKB kinase)", "Larotrectinib (LOXO-101) vs Dox-induced WT TRKB",
         "Same", "Full-library CPM -> log2(CPM+1)", 4, 4, de_186_wt, nraw_186,
     )
 
-    # 2. GSE141636 (Entrectinib resistance in SH-SY5Y neuroblastoma xenografts)
+    # 2. GSE141636 (Entrectinib resistance in SH-SY5Y-TRKB [NTRK2-overexpressing clone BR6] xenografts)
     with gzip.open(CACHE_DIR / "GSE141636_genes.fpkm_table.xls.gz", "rb") as fh:
         df141 = pd.read_excel(io.BytesIO(fh.read()), engine="xlrd")
     df141["Symbol"] = df141["gene id"].astype(str).str.split(".").str[0].map(ensg_map)
@@ -255,8 +265,8 @@ def analyze_all_geo_cohorts() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
     )
     register(
         "GSE141636_NB_EntrectinibRes", "GSE141636", "NA",
-        "SH-SY5Y neuroblastoma xenografts", "Entrectinib-resistant (5 lines, n=15) vs Parental BR6 (n=3)",
-        "Inverted", "log2(FPKM+1)", len(er_cols), len(br6_cols), de_141, nraw_141,
+        "SH-SY5Y-TRKB (NTRK2-OE clone BR6) xenografts", "Entrectinib-resistant (5 lines x3, n=15) vs Parental BR6 (1 line x3, n=3)",
+        "Inverted", "log2(FPKM+1) (pooled Welch + 5-line sensitivity)", len(er_cols), len(br6_cols), de_141, nraw_141,
     )
 
     # 3. GSE132439 (TPM3-NTRK1 G595R sarcoma S5 KRAS G12V resistant vs S3 selitrectinib-sensitive)
@@ -270,18 +280,20 @@ def analyze_all_geo_cohorts() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
     )
     register(
         "GSE132439_TPM3NTRK1_KRASRes", "GSE132439", "32133433",
-        "TPM3-NTRK1 G595R sarcoma (patient/PDX/cell)", "S5 LOXO-195-resistant (KRAS G12V, n=2) vs S3 sensitive (n=3)",
+        "TPM3-NTRK1 G595R sarcoma (single-patient tumor/cell/PDX)", "S5 LOXO-195-resistant (KRAS G12V, n=2) vs S3 sensitive (n=3)",
         "Inverted", "log2(FPKM+1)", 2, 3, de_132, nraw_132,
     )
 
     # 4. GSE221028 (Direct NTRK1 overexpression in human SH-SY5Y cells)
-    df221 = pd.read_csv(CACHE_DIR / "GSE221028_expressed_gene_reads.txt.gz", sep="\t")
-    df221 = df221.dropna(subset=["Symbol"]).set_index("Symbol")
+    df221_raw = pd.read_csv(CACHE_DIR / "GSE221028_expressed_gene_reads.txt.gz", sep="\t")
+    cols221 = ["NTRK1_1", "NTRK1_2", "NTRK1_3", "NC_1", "NC_2", "NC_3"]
+    lib221 = df221_raw[cols221].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=0)
+    df221 = df221_raw.dropna(subset=["Symbol"]).set_index("Symbol")
     de_221, nraw_221 = run_de_full_library(
         df221,
         case_cols=["NTRK1_1", "NTRK1_2", "NTRK1_3"],
         ctrl_cols=["NC_1", "NC_2", "NC_3"],
-        is_raw_counts=True, min_mean_expr=1.0,
+        is_raw_counts=True, min_mean_expr=1.0, full_lib_sizes=lib221,
     )
     register(
         "GSE221028_SHSY5Y_NTRK1_OE", "GSE221028", "37070091",
@@ -289,14 +301,17 @@ def analyze_all_geo_cohorts() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
         "Inverted", "Full-library CPM -> log2(CPM+1)", 3, 3, de_221, nraw_221,
     )
 
-    # 5. GSE295544 (Designed TRKA/NGF agonists ag231/ag237 vs PBS in TRKA-responsive IMR32 neuroblastoma)
-    df295 = pd.read_csv(CACHE_DIR / "GSE295544_raw_counts_all_samples.txt.gz", sep="\t")
-    df295 = df295.dropna(subset=["Gene"]).set_index("Gene")
+    # 5. GSE295544 (Designed TRKA/NGF agonists ag231/ag237 vs PBS in TRKA-high IMR32 neuroblastoma)
+    # Note: In this series, IMR32 has 5,323-7,506 baseline NTRK1 reads vs 812-1,163 (SH-SY5Y) & 290-427 (SKNBE2)
+    df295_raw = pd.read_csv(CACHE_DIR / "GSE295544_raw_counts_all_samples.txt.gz", sep="\t")
+    cols295 = ["S14", "S15", "S18", "S19", "S22", "S23", "S13", "S17", "S21"]
+    lib295 = df295_raw[cols295].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=0)
+    df295 = df295_raw.dropna(subset=["Gene"]).set_index("Gene")
     de_295_imr32, nraw_295 = run_de_full_library(
         df295,
         case_cols=["S14", "S15", "S18", "S19", "S22", "S23"],
         ctrl_cols=["S13", "S17", "S21"],
-        is_raw_counts=True, min_mean_expr=1.0,
+        is_raw_counts=True, min_mean_expr=1.0, full_lib_sizes=lib295,
     )
     register(
         "GSE295544_IMR32_TRKA_Agonist", "GSE295544", "NA",
@@ -305,18 +320,21 @@ def analyze_all_geo_cohorts() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
     )
 
     # 6. GSE311046 (Primary human TRKA+ vs TRKA- ILC2 cells, 3 paired donors)
-    df311 = pd.read_csv(CACHE_DIR / "GSE311046_merged_counts.tsv.gz", sep=r"\s+")
-    df311 = df311.dropna(subset=["gene_name"]).set_index("gene_name")
+    # CRITICAL: Compute full-library totals across ALL 26,215 features BEFORE dropping 5,714 unnamed rows!
+    df311_raw = pd.read_csv(CACHE_DIR / "GSE311046_merged_counts.tsv.gz", sep=r"\s+")
+    cols311 = ["TRKApos_1", "TRKApos_2", "TRKApos_3", "TRKAneg_1", "TRKAneg_2", "TRKAneg_3"]
+    lib311 = df311_raw[cols311].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=0)
+    df311 = df311_raw.dropna(subset=["gene_name"]).set_index("gene_name")
     de_311, nraw_311 = run_de_full_library(
         df311,
         case_cols=["TRKApos_1", "TRKApos_2", "TRKApos_3"],
         ctrl_cols=["TRKAneg_1", "TRKAneg_2", "TRKAneg_3"],
-        is_raw_counts=True, min_mean_expr=1.0, paired=True,
+        is_raw_counts=True, min_mean_expr=1.0, paired=True, full_lib_sizes=lib311,
     )
     register(
         "GSE311046_ILC2_TRKApos", "GSE311046", "41723132",
         "Primary human PBMC ILC2s (3 donors)", "TRKA+ vs TRKA- paired donor ILC2s (n=3 vs 3)",
-        "Inverted", "Full-library CPM -> log2(CPM+1) (paired)", 3, 3, de_311, nraw_311,
+        "Inverted", "Full-library CPM (all 26,215 features) -> log2(CPM+1) (paired)", 3, 3, de_311, nraw_311,
     )
 
     return de_tables, pd.DataFrame(meta_rows)
@@ -420,10 +438,11 @@ def evaluate_concordance(
     if exclude_prompt:
         overlap = [g for g in overlap if g not in src_genes]
 
-    if len(overlap) < 5:
+    if len(overlap) == 0:
         return {
-            "Overlap_N": len(overlap), "Concordant_N": 0, "Concordance_Pct": None,
-            "Fisher_OR": None, "Fisher_P": 1.0, "Spearman_Rho": None, "Spearman_P": 1.0,
+            "Overlap_N": 0, "Concordant_N": 0, "Concordance_Pct": None,
+            "TP_UpUp": 0, "FP_UpDn": 0, "FN_DnUp": 0, "TN_DnDn": 0,
+            "Fisher_OR": None, "Fisher_P": np.nan, "Spearman_Rho": None, "Spearman_P": np.nan,
         }
 
     pred_s = np.array([sign_map[g] for g in overlap], dtype=float)
@@ -436,6 +455,17 @@ def evaluate_concordance(
     d = int(np.sum((pred_s < 0) & (emp_s < 0)))
     conc = a + d
     conc_pct = 100.0 * conc / len(overlap)
+
+    if len(overlap) < 5:
+        # Report exact descriptive counts without inflating the BH-FDR family with placeholder p=1.0
+        return {
+            "Overlap_N": len(overlap),
+            "Concordant_N": conc,
+            "Concordance_Pct": clean_zero(conc_pct, 2),
+            "TP_UpUp": a, "FP_UpDn": b, "FN_DnUp": c, "TN_DnDn": d,
+            "Fisher_OR": None, "Fisher_P": np.nan, "Spearman_Rho": None, "Spearman_P": np.nan,
+        }
+
     or_val, fisher_p = stats.fisher_exact([[a, b], [c, d]], alternative="two-sided")
     rho, sp_p = stats.spearmanr(pred_s, emp_fc)
 
@@ -487,6 +517,7 @@ def main() -> None:
     for run_name, pr in parsed_runs.items():
         hygiene_rows.append({
             "CellGemma_Run": run_name,
+            "Source_Genes_In_Prompt": pr["source_gene_count"],
             "Raw_Tokens": pr["raw_token_count"],
             "Valid_Tokens": pr["valid_token_count"],
             "Unique_Valid_Genes": pr["unique_valid_genes"],

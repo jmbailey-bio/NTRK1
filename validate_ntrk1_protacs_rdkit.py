@@ -17,7 +17,8 @@ Benchmarks:
 Hardened Cheminformatics Safeguards & 11 Automated Unit Tests (incl. Negative Controls):
   - Authentic C4-(S)-lenalidomide regioisomer verification (attachment strictly ortho to
     isoindolinone CH2, rejecting C5, C6, and C7 regioisomers and (R)-epimer).
-  - Authentic (S,2S,4R,S)-VH032 verification (rejecting cis-Hyp (2S,4S) epimer).
+  - Authentic (S,2S,4R)-VH032 verification (PubChem CID 77232228 N-benzyl CH2 core,
+    3 chiral centers; rejecting methylated 1-arylethyl analogues and cis-Hyp (2S,4S) epimers).
   - Modern CIP assignment (rdCIPLabeler.AssignCIPLabels) + zero unassigned chiral centers.
   - Warhead chirality retention via GetSubstructMatches(useChirality=True, uniquify=False).
   - Graph-computed shortest-path linker length gate (Chem.GetShortestPath: 6-10 heavy atoms).
@@ -73,7 +74,7 @@ CLINICAL_BENCHMARKS: list[dict[str, Any]] = [
     },
     {
         "compound_id": "Repotrectinib",
-        "status_source": "AUGTYRO (FDA Jun 2024 NTRK; Macrocycle)",
+        "status_source": "AUGTYRO (FDA Nov 2023 ROS1 / Jun 2024 NTRK)",
         "category": "Clinical_TKI_Macrocycle_TRK_ROS1",
         "pdb_or_pubchem": "PDB:7VKO/7VKN(7GI)",
         "expected_inchikey": "FIKPXCOQUIZNHB-WDEREUQCSA-N",
@@ -147,6 +148,7 @@ CLINICAL_BENCHMARKS: list[dict[str, Any]] = [
         "basn_ph74": 1,
         "g595r_resilient": True,
         "f589l_resilient": True,
+        "g667c_resilient": True,
         "dfg_mode": "DFG-out (Type II Macrocycle)",
     },
 ]
@@ -200,14 +202,21 @@ WARHEAD_FRAGS = {
     "pf06273340": "CC(C)(CO[*])n1cc(c2c1nc(nc2)N)C(=O)c3cc(cnc3)NC(=O)Cc4ccc(cn4)Cl",
 }
 
-# Authentic C4-(S)-Lenalidomide & (S,2S,4R,S)-VH032 E3 recruiters:
+# Authentic C4-(S)-Lenalidomide & (S,2S,4R)-VH032 (PubChem CID 77232228 N-benzyl CH2 core, 3 chiral centers):
 # CRITICAL: In C4-(S)-lenalidomide, attachment atom is strictly C4 (ortho to isoindolinone CH2, meta to C=O).
 # Canonical SMILES verified by CIP: O=C1CC[C@H](N2Cc3c(cccc3C2=O)N[*])C(=O)N1  -> glutarimide C3 is strictly (S)!
+# Authentic VH032 (CID 77232228) has an unsubstituted N-benzyl CH2 (NOT an N-1-arylethyl Me-VH032 analogue).
 E3_FRAGS = {
     "CRBN_C4_S_lena_NH": "O=C1CC[C@H](N2Cc3c(cccc3C2=O)N[*])C(=O)N1",
     "CRBN_C4_S_lena_O":  "O=C1CC[C@H](N2Cc3c(cccc3C2=O)O[*])C(=O)N1",
-    "VHL_VH032":         "[*]C(=O)N[C@H](C(=O)N1C[C@H](O)C[C@H]1C(=O)N[C@@H](C)c2ccc(cc2)c3scnc3C)C(C)(C)C",
+    "VHL_VH032":         "[*]C(=O)N[C@H](C(=O)N1C[C@H](O)C[C@H]1C(=O)NCc2ccc(cc2)c3scnc3C)C(C)(C)C",
 }
+
+# Exact PubChem CID 77232228 (N-acetylated authentic (S,2S,4R)-VH032) InChIKey lock
+VH032_PUBCHEM_CID = "PubChem:77232228"
+VH032_PUBCHEM_INCHIKEY = "GFVIEZBZIUKYOG-SVFBPWRDSA-N"
+# Degree- and H-count-sensitive SMARTS locking the authentic N-benzyl CH2 (rejecting methylated 1-arylethyl!)
+VH032_BENZYL_CH2_SMARTS = "[CX3](=[OX1])[NX3H1][CH1](C(C)(C)C)[CX3](=[OX1])[NX3]1[CH2][CH1]([OX2H1])[CH2][CH1]1[CX3](=[OX1])[NX3H1][CH2]c2ccc(cc2)c3scnc3C"
 
 # SMARTS specifically locking C4-substituted isoindolinone (attachment ortho to CH2, NEVER C5/C6/C7!)
 C4_LENALIDOMIDE_SMARTS = "[!#1]-c1cccc2c1CN([C@H]3CCC(=O)NC3=O)C2=O"
@@ -226,26 +235,28 @@ PROTAC_DESIGNS: list[dict[str, Any]] = [
         "e3_key": "CRBN_C4_S_lena_NH",
         "e3_ligase": "CRBN (C4-(S)-Lenalidomide)",
         "crystal_anchor": "7VKO/7VKN macrocycle amide-N (C1/C2 exit)",
-        "linker_desc": "7-atom hexanoyl-amide (neutral, BasN=0)",
+        "linker_desc": "7-atom heptanoyl-amide (neutral, BasN=0)",
         "smiles": "C[C@H]1CN(CCCCCCC(=O)Nc2cccc3c2CN([C@H]4CCC(=O)NC4=O)C3=O)C(=O)c5cnn6c5nc(cc6)N[C@@H](c7cc(ccc7O1)F)C",
         "max_basic_pka_est": 4.8,
         "basn_ph74": 0,
         "g595r_resilient": True,
         "f589l_resilient": True,
+        "g667c_resilient": False,
         "dfg_mode": "DFG-in (Macrocycle)",
     },
     {
         "compound_id": "TRKA-PROTAC-2",
         "warhead_key": "repotrectinib",
         "e3_key": "VHL_VH032",
-        "e3_ligase": "VHL ((S,2S,4R,S)-VH032)",
+        "e3_ligase": "VHL ((S,2S,4R)-VH032)",
         "crystal_anchor": "7VKO/7VKN macrocycle amide-N (C1/C2 exit)",
-        "linker_desc": "7-atom heptanoyl-amide (neutral VHL pair)",
-        "smiles": "C[C@H]1CN(CCCCCCCC(=O)N[C@H](C(=O)N2C[C@H](O)C[C@H]2C(=O)N[C@@H](C)c3ccc(cc3)c4scnc4C)C(C)(C)C)C(=O)c5cnn6c5nc(cc6)N[C@@H](c7cc(ccc7O1)F)C",
+        "linker_desc": "7-CH2 octanoyl-amide (neutral VHL pair)",
+        "smiles": "C[C@H]1CN(CCCCCCCC(=O)N[C@H](C(=O)N2C[C@H](O)C[C@H]2C(=O)NCc3ccc(cc3)c4scnc4C)C(C)(C)C)C(=O)c5cnn6c5nc(cc6)N[C@@H](c7cc(ccc7O1)F)C",
         "max_basic_pka_est": 4.8,
         "basn_ph74": 0,
         "g595r_resilient": True,
         "f589l_resilient": True,
+        "g667c_resilient": False,
         "dfg_mode": "DFG-in (Macrocycle)",
     },
     {
@@ -254,12 +265,13 @@ PROTAC_DESIGNS: list[dict[str, Any]] = [
         "e3_key": "CRBN_C4_S_lena_NH",
         "e3_ligase": "CRBN (C4-(S)-Lenalidomide)",
         "crystal_anchor": "5KVT piperazine-N4 (C17 exit, 40.0 A2 SASA)",
-        "linker_desc": "7-atom hexanoyl-amide (1st-gen Type I CRBN)",
+        "linker_desc": "7-atom heptanoyl-amide (1st-gen Type I CRBN)",
         "smiles": "O=C1CC[C@H](N2Cc3c(cccc3C2=O)NC(=O)CCCCCCN4CCN(CC4)c5ccc(c(c5)NC6CCOCC6)C(=O)Nc7c8cc(ccc8[nH]n7)Cc9cc(cc(c9)F)F)C(=O)N1",
         "max_basic_pka_est": 8.0,
         "basn_ph74": 1,
         "g595r_resilient": False,
         "f589l_resilient": False,
+        "g667c_resilient": False,
         "dfg_mode": "DFG-in (Type I)",
     },
     {
@@ -268,12 +280,13 @@ PROTAC_DESIGNS: list[dict[str, Any]] = [
         "e3_key": "CRBN_C4_S_lena_O",
         "e3_ligase": "CRBN (C4-(S)-4-Oxy-Lenalidomide)",
         "crystal_anchor": "4YNE-modeled (3S)-OH-pyrrolidine O exit",
-        "linker_desc": "8-atom PEG2-ether (neutral, BasN=0)",
+        "linker_desc": "8-atom PEG3-ether (neutral, BasN=0)",
         "smiles": "C1C[C@@H](N(C1)C2=NC3=C(C=NN3C=C2)NC(=O)N4CC[C@@H](C4)OCCOCCOCCOc6cccc7c6CN([C@H]8CCC(=O)NC8=O)C7=O)C5=C(C=CC(=C5)F)F",
         "max_basic_pka_est": 4.8,
         "basn_ph74": 0,
         "g595r_resilient": False,
         "f589l_resilient": False,
+        "g667c_resilient": False,
         "dfg_mode": "DFG-in (Type I)",
     },
     {
@@ -281,36 +294,32 @@ PROTAC_DESIGNS: list[dict[str, Any]] = [
         "warhead_key": "a4u",
         "e3_key": "CRBN_C4_S_lena_NH",
         "e3_ligase": "CRBN (C4-(S)-Lenalidomide)",
-        "crystal_anchor": "8J5W/8J5X piperazine-N4 (C18 exit, 59.6 A2 SASA)",
-        "linker_desc": "7-atom hexanoyl-amide (Type II G595R/F589L)",
-        "smiles": "O=C1CC[C@H](N2Cc3c(cccc3C2=O)NC(=O)CCCCCCN4CCN(CC4)Cc5cc(cc(c5)C6CC6)NC(=O)c7cc8cc(c7C)C#Cc9n1ncc9ccc1C(=O)NCCCCCCCO8)C(=O)N1",
+        "crystal_anchor": "8J5W/8J5X piperazine-N4 (C18 exit, 58.9-59.6 A2 SASA)",
+        "linker_desc": "7-atom heptanoyl-amide (Type II G595R/F589L/G667C)",
+        "smiles": "Cc1c2cc(cc1C(=O)Nc3cc(cc(c3)C4CC4)CN5CCN(CC5)CCCCCCC(=O)Nc6cccc7c6CN([C@H]8CCC(=O)NC8=O)C7=O)OCCCCCCCNC(=O)c9ccc%10ncc(n%10n9)C#C2",
         "max_basic_pka_est": 8.0,
         "basn_ph74": 1,
         "g595r_resilient": True,
         "f589l_resilient": True,
+        "g667c_resilient": True,
         "dfg_mode": "DFG-out (Type II Dual-Mutant)",
     },
     {
         "compound_id": "TRKA-PROTAC-6",
         "warhead_key": "pf06273340",
         "e3_key": "VHL_VH032",
-        "e3_ligase": "VHL ((S,2S,4R,S)-VH032)",
+        "e3_ligase": "VHL ((S,2S,4R)-VH032)",
         "crystal_anchor": "5JFX (1.63 A) hydroxypropyl-O exit",
-        "linker_desc": "6-atom hexanoyl-amide (Type II VHL, BasN=0)",
-        "smiles": "CC(C)(COCCCCCCC(=O)N[C@H](C(=O)N1C[C@H](O)C[C@H]1C(=O)N[C@@H](C)c2ccc(cc2)c3scnc3C)C(C)(C)C)n4cc(c5c4nc(nc5)N)C(=O)c6cc(cnc6)NC(=O)Cc7ccc(cn7)Cl",
+        "linker_desc": "6-CH2 heptanoyl-amide (Type II VHL, BasN=0)",
+        "smiles": "CC(C)(COCCCCCCC(=O)N[C@H](C(=O)N1C[C@H](O)C[C@H]1C(=O)NCc2ccc(cc2)c3scnc3C)C(C)(C)C)n4cc(c5c4nc(nc5)N)C(=O)c6cc(cnc6)NC(=O)Cc7ccc(cn7)Cl",
         "max_basic_pka_est": 5.5,
         "basn_ph74": 0,
         "g595r_resilient": True,
         "f589l_resilient": False,
+        "g667c_resilient": False,
         "dfg_mode": "DFG-out (Type II)",
     },
 ]
-
-# Fix ring-number collision in TRKA-PROTAC-5 SMILES cleanly: build from warhead + linker!
-PROTAC_DESIGNS[4]["smiles"] = (
-    "Cc1c2cc(cc1C(=O)Nc3cc(cc(c3)C4CC4)CN5CCN(CC5)CCCCCCC(=O)Nc6cccc7c6CN([C@H]8CCC(=O)NC8=O)C7=O)"
-    "OCCCCCCCNC(=O)c9ccc%10ncc(n%10n9)C#C2"
-)
 
 
 # ---------------------------------------------------------------------------
@@ -334,7 +343,7 @@ def _lin_score(val: float, good: float, bad: float) -> float:
 def wager_cns_mpo(mw: float, clogp: float, tpsa: float, hbd: int, pka: float) -> tuple[float, float]:
     """Full 6-component Wager et al. (ACS Chem. Neurosci. 2010/2016) CNS-MPO (0-6 scale).
     cLogD7.4 estimated via standard Henderson-Hasselbalch shift for monoprotic base."""
-    clogd = clogp - math.log10(1.0 + 10.0 ** (pka - 7.4)) if pka > 5.0 else clogp
+    clogd = clogp - math.log10(1.0 + 10.0 ** (pka - 7.4))
     s_clogp = _lin_score(clogp, 3.0, 5.0)
     s_clogd = _lin_score(clogd, 2.0, 4.0)
     s_mw = _lin_score(mw, 360.0, 500.0)
@@ -407,26 +416,23 @@ def check_c4_s_lenalidomide(mol: Chem.Mol) -> bool:
 
 
 def check_vh032_stereo(mol: Chem.Mol) -> bool:
-    """Strictly verify authentic (S,2S,4R,S)-VH032 stereochemistry via chiral substructure + CIP."""
+    """Strictly verify authentic (S,2S,4R)-VH032 (PubChem CID 77232228 N-benzyl CH2 core,
+    3 chiral centers) via H-count-sensitive SMARTS + chiral CIP verification.
+    Explicitly rejects methylated 1-arylethyl (Me-VH032) analogues and cis-Hyp (2S,4S) epimers."""
     m = Chem.Mol(mol)
     rdCIPLabeler.AssignCIPLabels(m)
-    # Match (S)-tLeu + (2S,4R)-trans-Hyp + (S)-Me-benzylthiazole via exact chiral SMILES core
-    core = Chem.MolFromSmiles("CC(=O)N[C@@H](C(C)(C)C)C(=O)N1C[C@H](O)C[C@H]1C(=O)N[C@@H](C)c2ccc(cc2)c3scnc3C")
-    rw = Chem.RWMol(core)
-    rw.RemoveAtom(0)  # remove dummy terminal methyl so amide carbonyl matches any linker C
-    q = rw.GetMol()
-    matches = m.GetSubstructMatches(q, useChirality=True, uniquify=False)
+    pat = Chem.MolFromSmarts(VH032_BENZYL_CH2_SMARTS)
+    assert pat is not None, "Invalid VH032 SMARTS"
+    matches = m.GetSubstructMatches(pat, uniquify=False)
     if not matches:
         return False
-    # Verify exact CIP codes of the 4 chiral carbons in the matched VH032 substructure
-    q_chiral = [i for i, _ in Chem.FindMolChiralCenters(core, includeUnassigned=False, useLegacyImplementation=False)]
-    q_chiral_shifted = [i - 1 for i in q_chiral]
+    # Indices in VH032_BENZYL_CH2_SMARTS: 3=(S)-tLeu, 12=(4R)-Hyp C4-OH, 15=(2S)-Hyp C2-CO
     for match in matches:
         cips = [
             m.GetAtomWithIdx(match[qi]).GetProp("_CIPCode") if m.GetAtomWithIdx(match[qi]).HasProp("_CIPCode") else "?"
-            for qi in q_chiral_shifted
+            for qi in (3, 12, 15)
         ]
-        if cips == ["S", "R", "S", "S"]:
+        if cips == ["S", "R", "S"]:
             return True
     return False
 
@@ -503,14 +509,17 @@ def compute_descriptors(row: dict[str, Any], is_protac: bool = False) -> dict[st
     if "expected_inchikey" in row:
         assert ik == row["expected_inchikey"], f"InChIKey mismatch for {row['compound_id']}: {ik} != {row['expected_inchikey']}"
 
-    mw = round(Descriptors.MolWt(mol), 2)
-    clogp = round(Descriptors.MolLogP(mol), 2)
-    tpsa = round(rdMolDescriptors.CalcTPSA(mol), 2)
+    mw_raw = float(Descriptors.MolWt(mol))
+    clogp_raw = float(Descriptors.MolLogP(mol))
+    tpsa_raw = float(rdMolDescriptors.CalcTPSA(mol))
+    mw = round(mw_raw, 2)
+    clogp = round(clogp_raw, 2)
+    tpsa = round(tpsa_raw, 2)
     hbd = int(Lipinski.NumHDonors(mol))
     hba = int(Lipinski.NumHAcceptors(mol))
     rot = int(Lipinski.NumRotatableBonds(mol))
     qed = round(QED.qed(mol), 3)
-    mpo, clogd = wager_cns_mpo(mw, clogp, tpsa, hbd, row["max_basic_pka_est"])
+    mpo, clogd = wager_cns_mpo(mw_raw, clogp_raw, tpsa_raw, hbd, row["max_basic_pka_est"])
     alerts = check_alerts(mol)
     assigned, unassigned = check_cip_and_unassigned(mol)
     crossings = count_2d_bond_crossings(mol)
@@ -546,7 +555,7 @@ def compute_descriptors(row: dict[str, Any], is_protac: bool = False) -> dict[st
             assert e3_verified, f"Failed C4-(S)-lenalidomide regioisomer/chirality gate for {row['compound_id']}"
         elif "VHL" in row["e3_key"]:
             e3_verified = check_vh032_stereo(mol)
-            assert e3_verified, f"Failed (S,2S,4R,S)-VH032 stereochemistry gate for {row['compound_id']}"
+            assert e3_verified, f"Failed authentic (S,2S,4R)-VH032 stereochemistry/benzyl-CH2 gate for {row['compound_id']}"
 
     return {
         "Compound_ID": row["compound_id"],
@@ -556,6 +565,8 @@ def compute_descriptors(row: dict[str, Any], is_protac: bool = False) -> dict[st
         "DFG_Mode": row.get("dfg_mode", ""),
         "G595R_Resilient": row.get("g595r_resilient", False),
         "F589L_Resilient": row.get("f589l_resilient", False),
+        "G667C_Resilient": row.get("g667c_resilient", False),
+        "Linker_Description": row.get("linker_desc", ""),
         "MW_Da": mw,
         "cLogP": clogp,
         "cLogD74_Est": clogd,
@@ -590,8 +601,13 @@ def run_unit_tests(all_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         assert passed, f"UNIT TEST FAILED [{name}]: {detail}"
         tests.append({"test_name": name, "passed": passed, "detail": detail})
 
-    # Test 1: InChIKey locks on all 8 clinical + 2 published PROTACs
-    record("T01_InChIKey_External_Lock", True, "All 8 clinical/crystal TKIs + CG416/CG428 matched PubChem/CCD InChIKeys")
+    # Test 1: InChIKey external lock on all 8 clinical + 2 published PROTACs + authentic VH032 (CID 77232228)
+    ext_items = CLINICAL_BENCHMARKS + PUBLISHED_PROTACS
+    ext_ok = all(MolToInchiKey(Chem.MolFromSmiles(it["smiles"])) == it["expected_inchikey"] for it in ext_items)
+    vh032_ref = Chem.MolFromSmiles(E3_FRAGS["VHL_VH032"].replace("[*]", "C"))
+    vh032_ik_ok = (MolToInchiKey(vh032_ref) == VH032_PUBCHEM_INCHIKEY) and check_vh032_stereo(vh032_ref)
+    record("T01_InChIKey_External_Lock", ext_ok and vh032_ik_ok,
+           f"All {len(ext_items)} clinical/published benchmarks + authentic VH032 ({VH032_PUBCHEM_CID}) matched exact PubChem/CCD InChIKeys")
 
     # Test 2: Negative control — reject C5-lenalidomide regioisomer
     c5_bad = Chem.MolFromSmiles("O=C1CC[C@H](N2Cc3cc(ccc3C2=O)NC(=O)CCCCCC)C(=O)N1")
@@ -606,41 +622,45 @@ def run_unit_tests(all_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     record("T04_NegCtrl_Reject_R_Lenalidomide_Epimer", not check_c4_s_lenalidomide(r_bad), "Wrong (R)-glutarimide lenalidomide epimer rejected")
 
     # Test 5: Negative control — reject wrong cis-Hyp (2S,4S)-VH032 epimer
-    vhl_cis_bad = Chem.MolFromSmiles("CCCCCCC(=O)N[C@H](C(=O)N1C[C@@H](O)C[C@H]1C(=O)N[C@@H](C)c2ccc(cc2)c3scnc3C)C(C)(C)C")
+    vhl_cis_bad = Chem.MolFromSmiles("CCCCCCC(=O)N[C@H](C(=O)N1C[C@@H](O)C[C@H]1C(=O)NCc2ccc(cc2)c3scnc3C)C(C)(C)C")
     record("T05_NegCtrl_Reject_CisHyp_VH032_Epimer", not check_vh032_stereo(vhl_cis_bad), "Inactive cis-Hyp (2S,4S) VH032 epimer rejected")
 
-    # Test 6: Negative control — reject unassigned stereocenter (racemic glutarimide)
+    # Test 6: Negative control — reject methylated 1-arylethyl Me-VH032 analogue (CID 122422951 core)
+    vhl_me_bad = Chem.MolFromSmiles("CCCCCCC(=O)N[C@H](C(=O)N1C[C@H](O)C[C@H]1C(=O)N[C@@H](C)c2ccc(cc2)c3scnc3C)C(C)(C)C")
+    record("T06_NegCtrl_Reject_Methylated_VH032", not check_vh032_stereo(vhl_me_bad), "Methylated 1-arylethyl Me-VH032 analogue strictly rejected by benzyl-CH2 gate")
+
+    # Test 7: Negative control — reject unassigned stereocenter (racemic glutarimide)
     rac_bad = Chem.MolFromSmiles("O=C1CCC(N2Cc3c(cccc3C2=O)NC(=O)CCCCCC)C(=O)N1")
     _, unass = check_cip_and_unassigned(rac_bad)
-    record("T06_NegCtrl_Reject_Unassigned_Stereo", len(unass) == 1, f"Detected {len(unass)} unassigned chiral center in racemic lenalidomide")
+    record("T07_NegCtrl_Reject_Unassigned_Stereo", len(unass) == 1, f"Detected {len(unass)} unassigned chiral center in racemic lenalidomide")
 
-    # Test 7: Negative control — reject invalid chemical valence
+    # Test 8: Negative control — reject invalid chemical valence
     bad_val = Chem.MolFromSmiles("C(C)(C)(C)(C)C")
-    record("T07_NegCtrl_Reject_Invalid_Valence", bad_val is None, "Pentavalent carbon SMILES rejected by RDKit sanitizer")
+    record("T08_NegCtrl_Reject_Invalid_Valence", bad_val is None, "Pentavalent carbon SMILES rejected by RDKit sanitizer")
 
-    # Test 8: Negative control — reject too-short 3-atom linker via RDKit graph shortest-path gate
+    # Test 9: Negative control — reject too-short 3-atom linker via RDKit graph shortest-path gate
     short_protac = Chem.MolFromSmiles("C[C@H]1CN(CCC(=O)Nc2cccc3c2CN([C@H]4CCC(=O)NC4=O)C3=O)C(=O)c5cnn6c5nc(cc6)N[C@@H](c7cc(ccc7O1)F)C")
     short_len = compute_shortest_linker_atoms(short_protac, WARHEAD_FRAGS["repotrectinib"], E3_FRAGS["CRBN_C4_S_lena_NH"])
-    record("T08_NegCtrl_Reject_TooShort_Linker", short_len < 6, f"Short 3-atom linker measured as {short_len} atoms (< 6 gate)")
+    record("T09_NegCtrl_Reject_TooShort_Linker", short_len < 6, f"Short 3-atom linker measured as {short_len} atoms (< 6 gate)")
 
-    # Test 9: Negative control — reject PAINS / reactive acyl chloride / hemiaminal
+    # Test 10: Negative control — reject PAINS / reactive acyl chloride / hemiaminal
     pains_mol = Chem.MolFromSmiles("O=C(Cl)CCCCNc1ccc(cc1)N=Nc2ccccc2")
     al = check_alerts(pains_mol)
-    record("T09_NegCtrl_Reject_PAINS_AcylHalide", len(al) >= 2, f"Triggered {len(al)} alerts: {al}")
+    record("T10_NegCtrl_Reject_PAINS_AcylHalide", len(al) >= 2, f"Triggered {len(al)} alerts: {al}")
 
-    # Test 10: Negative control — reject inverted warhead stereochemistry on repotrectinib PROTAC
+    # Test 11: Negative control — reject inverted warhead stereochemistry on repotrectinib PROTAC
     inv_wh = Chem.MolFromSmiles("C[C@@H]1CN(CCCCCCC(=O)Nc2cccc3c2CN([C@H]4CCC(=O)NC4=O)C3=O)C(=O)c5cnn6c5nc(cc6)N[C@H](c7cc(ccc7O1)F)C")
     inv_rejected = False
     try:
         compute_shortest_linker_atoms(inv_wh, WARHEAD_FRAGS["repotrectinib"], E3_FRAGS["CRBN_C4_S_lena_NH"])
     except AssertionError:
         inv_rejected = True
-    record("T10_NegCtrl_Reject_Inverted_Warhead_Stereo", inv_rejected, "Inverted repotrectinib macrocycle stereoisomer rejected by chiral subgraph match")
+    record("T11_NegCtrl_Reject_Inverted_Warhead_Stereo", inv_rejected, "Inverted repotrectinib macrocycle stereoisomer rejected by chiral subgraph match")
 
-    # Test 11: Verify zero 2D bond crossings across all 6 designed PROTACs
+    # Test 12: Verify zero 2D bond crossings across all 6 designed PROTACs
     designed_only = [r for r in all_rows if r["Category"] == "Designed_TRKA_PROTAC_Hypothesis"]
     max_cross = max(r["Layout_2D_Crossings"] for r in designed_only)
-    record("T11_Zero_2D_Bond_Crossings", max_cross == 0, f"All {len(designed_only)} TRKA PROTAC blueprints generated 0 bond crossings in rdCoordGen")
+    record("T12_Zero_2D_Bond_Crossings", max_cross == 0, f"All {len(designed_only)} TRKA PROTAC blueprints generated 0 bond crossings in rdCoordGen")
 
     return tests
 

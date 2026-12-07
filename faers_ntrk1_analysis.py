@@ -148,45 +148,122 @@ COMED_LIST = list(COMED_PATTERNS.keys())
 COMED_BIT = {c: (1 << i) for i, c in enumerate(COMED_LIST)}
 
 # ---------------------------------------------------------------------------
-# Indication Stratifiers (Solid Tumor Oncology, NSCLC_Only, Non_NSCLC_Solid_TRK)
+# Validated Indication Stratifiers (Solid Tumor Oncology, NSCLC_Only, Non_NSCLC_Solid_TRK)
 # ---------------------------------------------------------------------------
 NSCLC_INCLUDE_RE = re.compile(
     r"(NON-SMALL CELL LUNG|LUNG ADENOCARCINOMA|ADENOCARCINOMA OF LUNG|"
     r"LUNG NEOPLASM MALIGNANT|LUNG CANCER|SQUAMOUS CELL CARCINOMA OF LUNG|"
-    r"LARGE CELL LUNG|BRONCHOGENIC CARCINOMA|LUNG CARCINOMA|NSCLC|"
-    r"ROS1[\-\s]*POSITIVE.*LUNG|ALK[\-\s]*POSITIVE.*LUNG|BRONCHIOLOALVEOLAR CARCINOMA)"
+    r"LUNG SQUAMOUS CELL CARCINOMA|ADENOSQUAMOUS CELL LUNG|"
+    r"LARGE CELL LUNG|BRONCHOGENIC CARCINOMA|BRONCHIAL CARCINOMA|"
+    r"LUNG CARCINOMA|NSCLC|BRONCHIOLOALVEOLAR CARCINOMA|"
+    r"ROS1 GENE REARRANGEMENT|ROS1[\-\s]*POSITIVE.*LUNG|ALK[\-\s]*POSITIVE.*LUNG)"
 )
 NSCLC_FALSE_POS_RE = re.compile(
-    r"(BRONCHOALVEOLAR LAVAGE|SMALL CELL LUNG|LUNG TRANSPLANT|METASTASES TO LUNG|"
-    r"LUNG METASTAS|SECONDARY MALIGNANT NEOPLASM OF LUNG)"
+    r"(BRONCHOALVEOLAR LAVAGE|(?<!NON-)SMALL CELL LUNG|LUNG TRANSPLANT|"
+    r"METASTASES TO LUNG|LUNG METASTAS|SECONDARY MALIGNANT NEOPLASM OF LUNG|"
+    r"NEUROENDOCRINE TUMOUR OF THE LUNG|CARCINOID.*LUNG)"
 )
+# Strictly require explicit solid-malignancy terminology (zero bare anatomic organ words)
 SOLID_TUMOR_RE = re.compile(
-    r"(CANCER|CARCINOMA|SARCOMA|NEOPLASM MALIGNANT|ADENOCARCINOMA|MELANOMA|"
-    r"GLIOBLASTOMA|GLIOMA|ASTROCYTOMA|MEDULLOBLASTOMA|NEUROBLASTOMA|MENINGIOMA|"
+    r"(CANCER|CARCINOMA|SARCOMA|NEOPLASM MALIGNANT|MALIGNANT.*NEOPLASM|ADENOCARCINOMA|"
+    r"MELANOMA|GLIOBLASTOMA|GLIOMA|ASTROCYTOMA|MEDULLOBLASTOMA|NEUROBLASTOMA|"
     r"OLIGODENDROGLIOMA|EPENDYMOMA|FIBROSARCOMA|RHABDOMYOSARCOMA|OSTEOSARCOMA|"
-    r"CHOLANGIOCARCINOMA|HEPATOCELLULAR|MESOTHELIOMA|THYMOMA|NEPHROBLASTOMA|"
-    r"WILMS|RETINOBLASTOMA|SCHWANNOMA|CHORDOMA|GIST|GASTROINTESTINAL STROMAL|"
-    r"NTRK|TRK FUSION|TUMOUR|TUMOR|METASTATIC|MALIGNANCY|SOLID TUM|SALIVARY|"
-    r"SECRETORY CARCINOMA|THYROID|COLORECTAL|COLON|RECTAL|PANCREATIC|BREAST|"
-    r"PROSTATE|OVARIAN|ENDOMETRIAL|CERVICAL|BLADDER|UROTHELIAL|RENAL CELL|"
-    r"HEAD AND NECK|ESOPHAGEAL|OESOPHAGEAL|GASTRIC|NSCLC|LUNG)"
+    r"CHONDROSARCOMA|LIPOSARCOMA|LEIOMYOSARCOMA|ANGIOSARCOMA|CHOLANGIOCARCINOMA|"
+    r"HEPATOCELLULAR|HEPATOBLASTOMA|MESOTHELIOMA|THYMOMA|NEPHROBLASTOMA|WILMS|"
+    r"RETINOBLASTOMA|CHORDOMA|GIST|GASTROINTESTINAL STROMAL|MALIGNANT.*TUM|"
+    r"SOLID TUM|NEUROENDOCRINE TUM|CARCINOID|PHEOCHROMOCYTOMA|PHAEOCHROMOCYTOMA|"
+    r"PARAGANGLIOMA|SEMINOMA|GERM CELL TUM|CHORIOCARCINOMA|TROPHOBLASTIC TUM|"
+    r"DESMOPLASTIC SMALL ROUND CELL|RHABDOID TUM|TERATOID|PRIMITIVE NEUROECTODERMAL|"
+    r"METASTATIC|METASTASES TO|METASTASIS|MALIGNANCY|NTRK|TRK FUSION|"
+    r"ROS1 GENE REARRANGEMENT|ROS1[\-\s]*POSITIVE|ALK[\-\s]*POSITIVE|NSCLC|"
+    r"MERKEL CELL CARCINOMA|MESOBLASTIC NEPHROMA|MYOFIBROBLASTIC TUM|"
+    r"KAPOSI'?S? SARCOMA|MALIGNANT MENINGIOMA|MENINGIOMA MALIGNANT|ANAPLASTIC MENINGIOMA)"
 )
 SOLID_EXCLUDE_RE = re.compile(
-    r"(BENIGN|CYST|PROPHYLAXIS|SCREENING|TEST|LAVAGE|TRANSPLANT|LEUKAEMIA|LEUKEMIA|"
-    r"LYMPHOMA|MYELOMA|MYELODYSPLASTIC|MYELOFIBROSIS|POLYCYTHAEMIA|THROMBOCYTHAEMIA|"
-    r"HYPOTHYROID|HYPERTHYROID|THYROIDITIS|GOITRE|GOITER|COLITIS|IRRITABLE BOWEL|"
-    r"PANCREATITIS|PROSTATIC HYPERPLASIA|OVARIAN CYST|ENDOMETRIOSIS|BREAST FEEDING|"
-    r"ASTHMA|COPD|PULMONARY FIBROSIS|PULMONARY HYPERTENSION|PNEUMONIA|TUBERCULOSIS)"
+    r"(BENIGN|CYST|PROPHYLAXIS|SCREENING|\bTEST\b|\bTESTING\b|LAVAGE|TRANSPLANT|"
+    r"LEUKAEMIA|LEUKEMIA|LYMPHOMA|MYELOMA|PLASMACYTOMA|MYELODYSPLASTIC|MYELOFIBROSIS|"
+    r"MYELOPROLIFERATIVE|POLYCYTHAEMIA|THROMBOCYTHAEMIA|WALDENSTROM|MACROGLOBULINAEMIA|"
+    r"HAEMATOLOG|HEMATOLOG|HISTIOCYTOSIS|MASTOCYTOSIS|SEZARY|MYCOSIS FUNGOIDES|"
+    r"B-CELL MALIGNANCY|T-CELL MALIGNANCY|TUMOUR LYSIS|TUMOR LYSIS|"
+    r"TUMOUR PAIN|TUMOR PAIN|TUMOUR FEVER|TUMOR FEVER|HYPERCALCAEMIA OF MALIGNANCY|"
+    r"ANAEMIA OF MALIGNANT|ANEMIA OF MALIGNANT|PITUITARY|ADENOMA|MYOMA|FIBROID|"
+    r"POLYP|HAEMANGIOMA|HEMANGIOMA|LIPOMA|HYPOTHYROID|HYPERTHYROID|THYROIDITIS|"
+    r"GOITRE|GOITER|COLITIS|IRRITABLE BOWEL|PANCREATITIS|PROSTATIC HYPERPLASIA|"
+    r"ENDOMETRIOSIS|BREAST FEEDING|ASTHMA|COPD|PULMONARY FIBROSIS|PULMONARY HYPERTENSION|"
+    r"PNEUMONIA|TUBERCULOSIS|REFLUX|ULCER|INTERSTITIAL LUNG|NEUROGENIC BLADDER|"
+    r"GRAFT VERSUS HOST|NON-MALIGNANT|MALIGNANT HYPERTENSION|MALIGNANT HYPERTHERMIA|"
+    r"NEUROLEPTIC MALIGNANT|MALIGNANT OTITIS)"
 )
+
+
+def classify_indi_term(ipt: str) -> tuple[bool, bool]:
+    """Classify an uppercase MedDRA INDI_PT into (is_solid_oncology, is_nsclc_or_lung)."""
+    is_ns = bool(NSCLC_INCLUDE_RE.search(ipt) and not NSCLC_FALSE_POS_RE.search(ipt))
+    is_sol = bool(is_ns or (SOLID_TUMOR_RE.search(ipt) and not SOLID_EXCLUDE_RE.search(ipt)))
+    return (is_sol, is_ns)
+
+
+def run_indication_unit_tests() -> None:
+    """Positive & negative unit tests guarding against NSCLC substring and non-cancer leaks."""
+    pos_nsclc = [
+        "NON-SMALL CELL LUNG CANCER",
+        "NON-SMALL CELL LUNG CANCER METASTATIC",
+        "NON-SMALL CELL LUNG CANCER STAGE IV",
+        "LUNG ADENOCARCINOMA",
+        "LUNG NEOPLASM MALIGNANT",
+        "LUNG SQUAMOUS CELL CARCINOMA STAGE IV",
+        "BRONCHIAL CARCINOMA",
+        "ROS1 GENE REARRANGEMENT",
+    ]
+    pos_non_nsclc_solid = [
+        "SMALL CELL LUNG CANCER",
+        "THYROID CANCER",
+        "NTRK GENE FUSION CANCER",
+        "NTRK GENE FUSION POSITIVE",
+        "CONGENITAL FIBROSARCOMA",
+        "GASTROINTESTINAL STROMAL TUMOUR",
+        "TESTICULAR CANCER",
+        "MALIGNANT CONNECTIVE TISSUE NEOPLASM",
+        "METASTASES TO LUNG",
+        "GLIOBLASTOMA",
+    ]
+    neg_non_solid = [
+        "GASTROOESOPHAGEAL REFLUX DISEASE",
+        "GASTRIC ULCER",
+        "INTERSTITIAL LUNG DISEASE",
+        "NEUROGENIC BLADDER",
+        "HYPERTONIC BLADDER",
+        "THYROID DISORDER",
+        "COLONOSCOPY",
+        "LUNG TRANSPLANT",
+        "PLASMA CELL MYELOMA",
+        "DIFFUSE LARGE B-CELL LYMPHOMA",
+        "ACUTE MYELOID LEUKAEMIA",
+        "TUMOUR LYSIS SYNDROME",
+        "PITUITARY TUMOUR",
+        "HYPERCALCAEMIA OF MALIGNANCY",
+        "MALIGNANT HYPERTENSION",
+        "PRODUCT USED FOR UNKNOWN INDICATION",
+    ]
+    for term in pos_nsclc:
+        sol, ns = classify_indi_term(term)
+        assert sol and ns, f"Expected NSCLC=(True,True) for '{term}', got {(sol, ns)}"
+    for term in pos_non_nsclc_solid:
+        sol, ns = classify_indi_term(term)
+        assert sol and not ns, f"Expected Non-NSCLC Solid=(True,False) for '{term}', got {(sol, ns)}"
+    for term in neg_non_solid:
+        sol, ns = classify_indi_term(term)
+        assert (not sol) and (not ns), f"Expected Non-Oncology=(False,False) for '{term}', got {(sol, ns)}"
 
 # ---------------------------------------------------------------------------
 # 16 Clinically Anchored MedDRA PT Clusters
 # ---------------------------------------------------------------------------
-DIZZINESS_ATAXIA_PTS = {
+DIZZINESS_STRICT_NOFALL_PTS = {
     "DIZZINESS", "DIZZINESS POSTURAL", "DIZZINESS EXERTIONAL", "VERTIGO",
     "VERTIGO POSITIONAL", "ATAXIA", "BALANCE DISORDER", "GAIT DISTURBANCE",
-    "COORDINATION ABNORMAL", "CEREBELLAR SYNDROME", "FALL", "PRESYNCOPE",
+    "COORDINATION ABNORMAL", "CEREBELLAR SYNDROME",
 }
+DIZZINESS_ATAXIA_PTS = DIZZINESS_STRICT_NOFALL_PTS | {"FALL", "PRESYNCOPE"}
 COGNITIVE_CONFUSION_PTS = {
     "COGNITIVE DISORDER", "MEMORY IMPAIRMENT", "AMNESIA", "CONFUSIONAL STATE",
     "MENTAL STATUS CHANGES", "HALLUCINATION", "HALLUCINATION, VISUAL",
@@ -200,15 +277,17 @@ NEUROPATHY_PARESTHESIA_PTS = {
     "PARAESTHESIA", "PARESTHESIA", "PERIPHERAL SENSORY NEUROPATHY",
     "NEUROPATHY PERIPHERAL", "HYPOAESTHESIA", "HYPOESTHESIA", "DYSAESTHESIA",
     "POLYNEUROPATHY", "SENSORY DISTURBANCE", "PARAESTHESIA ORAL", "BURNING SENSATION",
-    "PERIPHERAL MOTOR NEUROPATHY", "NEURALGIA",
+    "PERIPHERAL MOTOR NEUROPATHY", "NEURALGIA", "HYPERAESTHESIA", "ALLODYNIA",
 }
 DYSGEUSIA_PTS = {"DYSGEUSIA", "AGEUSIA", "HYPOGEUSIA", "TASTE DISORDER", "HYPERGEUSIA"}
 WEIGHT_GAIN_PTS = {"WEIGHT INCREASED", "INCREASED APPETITE", "HYPERPHAGIA", "OBESITY", "OVERWEIGHT"}
+# Strictly explicit withdrawal / rebound PTs (HYPERAESTHESIA & ALLODYNIA moved to sensory neuropathy + broad pain flare)
 STRICT_WITHDRAWAL_PTS = {
     "DRUG WITHDRAWAL SYNDROME", "WITHDRAWAL SYNDROME", "REBOUND EFFECT",
-    "HYPERAESTHESIA", "ALLODYNIA", "DRUG WITHDRAWAL HEADACHE", "DRUG WITHDRAWAL CONVULSIONS",
+    "DRUG WITHDRAWAL HEADACHE", "DRUG WITHDRAWAL CONVULSIONS",
 }
 WITHDRAWAL_PAIN_FLARE_PTS = STRICT_WITHDRAWAL_PTS | {
+    "HYPERAESTHESIA", "ALLODYNIA",
     "PAIN", "ARTHRALGIA", "BONE PAIN", "MUSCULOSKELETAL PAIN", "BACK PAIN",
     "PAIN IN EXTREMITY", "NECK PAIN", "MYALGIA", "GENERALIZED PAIN",
 }
@@ -259,6 +338,7 @@ ILD_PTS = {
 AE_CLUSTERS = [
     "TRK_CNS_Neuro_Composite",
     "Dizziness_Ataxia_Balance",
+    "Dizziness_Strict_NoFall",
     "Cognitive_Confusion_Delirium",
     "Peripheral_Neuropathy_Paresthesia",
     "Dysgeusia_Taste",
@@ -283,6 +363,8 @@ def pt_to_ae_mask(pt_u: str) -> int:
         m |= AE_BIT["TRK_CNS_Neuro_Composite"]
     if pt_u in DIZZINESS_ATAXIA_PTS:
         m |= AE_BIT["Dizziness_Ataxia_Balance"]
+    if pt_u in DIZZINESS_STRICT_NOFALL_PTS:
+        m |= AE_BIT["Dizziness_Strict_NoFall"]
     if pt_u in COGNITIVE_CONFUSION_PTS:
         m |= AE_BIT["Cognitive_Confusion_Delirium"]
     if pt_u in NEUROPATHY_PARESTHESIA_PTS:
@@ -460,17 +542,28 @@ def audit_dailymed_labels() -> pd.DataFrame:
 
         boxed_titles: list[str] = []
         warn_titles: list[str] = []
+        # All warn_* flags are strictly scoped to Section 5 Warnings & Precautions (LOINC 43685-7)
         flags = {k: False for k in [
             "warn_cns", "warn_skeletal_fractures", "warn_hepatotoxicity", "warn_chf",
-            "warn_qtc", "warn_hyperuricemia", "warn_vision", "warn_myalgia_cpk",
-            "warn_ild", "warn_weight_gain", "warn_withdrawal", "warn_cyp3a4_ddi",
+            "warn_qtc_arrhythmia", "warn_hyperuricemia", "warn_vision", "warn_myalgia_cpk",
+            "warn_ild", "warn_weight_gain", "warn_withdrawal",
+            "adr_weight_gain_any_section", "adr_neuropathy_any_section",
+            "adr_withdrawal_any_section", "label_cyp3a4_ddi",
         ]}
 
         full_doc_u = " ".join(" ".join(root.itertext()).split()).upper()
-        flags["warn_weight_gain"] = any(k in full_doc_u for k in ["WEIGHT INCREASED", "WEIGHT GAIN", "HYPERPHAGIA"])
-        flags["warn_withdrawal"] = any(k in full_doc_u for k in ["WITHDRAWAL", "DISCONTINUATION SYMPTOM", "PAIN FLARE"])
-        flags["warn_cyp3a4_ddi"] = "STRONG CYP3A" in full_doc_u or "CYP3A4 INHIBITOR" in full_doc_u
+        flags["adr_weight_gain_any_section"] = any(
+            k in full_doc_u for k in ["WEIGHT INCREASED", "INCREASED WEIGHT", "WEIGHT GAIN", "HYPERPHAGIA"]
+        )
+        flags["adr_neuropathy_any_section"] = any(
+            k in full_doc_u for k in ["NEUROPATHY", "PARESTHESIA", "PARAESTHESIA"]
+        )
+        flags["adr_withdrawal_any_section"] = any(
+            k in full_doc_u for k in ["WITHDRAWAL", "DISCONTINUATION SYMPTOM", "PAIN FLARE", "REBOUND"]
+        )
+        flags["label_cyp3a4_ddi"] = "STRONG CYP3A" in full_doc_u or "CYP3A4 INHIBITOR" in full_doc_u
 
+        trial_fx_note = ""
         for sec in root.findall(".//hl7:section", ns):
             code_el = sec.find("hl7:code", ns)
             code_val = code_el.attrib.get("code", "") if code_el is not None else ""
@@ -483,16 +576,23 @@ def audit_dailymed_labels() -> pd.DataFrame:
                         tt = " ".join(" ".join(t_el.itertext()).split())
                         if tt and tt not in warn_titles:
                             warn_titles.append(tt)
+                        if "FRACTURE" in tt.upper():
+                            stxt = " ".join(" ".join(sub.itertext()).split())
+                            trial_fx_note = stxt[:260]
                 fw = " ".join(" ".join(sec.itertext()).split()).upper()
                 flags["warn_cns"] = any(k in fw for k in ["CENTRAL NERVOUS SYSTEM", "CNS EFFECTS", "CNS ADVERSE"])
                 flags["warn_skeletal_fractures"] = "SKELETAL FRACTURE" in fw
                 flags["warn_hepatotoxicity"] = "HEPATOTOXICITY" in fw
                 flags["warn_chf"] = "CONGESTIVE HEART FAILURE" in fw
-                flags["warn_qtc"] = any(k in fw for k in ["QT INTERVAL PROLONGATION", "QTC INTERVAL PROLONGATION", "QT PROLONGATION"])
+                flags["warn_qtc_arrhythmia"] = any(
+                    k in fw for k in ["VENTRICULAR ARRHYTHMIAS", "QT INTERVAL PROLONGATION", "QTC INTERVAL PROLONGATION", "QT PROLONGATION"]
+                )
                 flags["warn_hyperuricemia"] = "HYPERURICEMIA" in fw
                 flags["warn_vision"] = any(k in fw for k in ["VISION DISORDER", "VISUAL EFFECTS"])
                 flags["warn_myalgia_cpk"] = any(k in fw for k in ["MYALGIA", "CREATINE PHOSPHOKINASE"])
                 flags["warn_ild"] = any(k in fw for k in ["INTERSTITIAL LUNG DISEASE", "PNEUMONITIS"])
+                flags["warn_weight_gain"] = any(k in fw for k in ["WEIGHT INCREASED", "INCREASED WEIGHT", "WEIGHT GAIN", "HYPERPHAGIA"])
+                flags["warn_withdrawal"] = any(k in fw for k in ["WITHDRAWAL", "DISCONTINUATION SYMPTOM", "PAIN FLARE", "REBOUND"])
 
         rows.append({
             "generic_name": generic,
@@ -503,6 +603,7 @@ def audit_dailymed_labels() -> pd.DataFrame:
             "effective_time": eff_time,
             "has_boxed_warning": bool(boxed_titles),
             "section5_warning_subsections": " | ".join(warn_titles),
+            "section5_fracture_excerpt": trial_fx_note,
             **flags,
         })
     df = pd.DataFrame(rows)
@@ -512,6 +613,8 @@ def audit_dailymed_labels() -> pd.DataFrame:
 
 def main() -> None:
     t0 = time.time()
+    run_indication_unit_tests()
+    print("[Unit Tests] Passed all positive & negative oncology/NSCLC indication classifier unit tests.")
     label_df = audit_dailymed_labels()
     print(f"[Labels] Verified {len(label_df)} verbatim 2026 NIH DailyMed SPL XMLs (<versionNumber> & <setId> matched).")
 
@@ -604,14 +707,15 @@ def main() -> None:
     outc_mask = np.zeros(n_cases, dtype=np.uint8)
     has_solid_indi = np.zeros(n_cases, dtype=np.bool_)
     has_ps_linked_solid_indi = np.zeros(n_cases, dtype=np.bool_)
-    has_trk_ps_linked_solid_indi = np.zeros(n_cases, dtype=np.bool_)
-    has_nsclc_indi = np.zeros(n_cases, dtype=np.bool_)
-    has_trk_ps_linked_nsclc_indi = np.zeros(n_cases, dtype=np.bool_)
+    has_ps_linked_nsclc_indi = np.zeros(n_cases, dtype=np.bool_)
+    trk_ps_solid_mask = np.zeros(n_cases, dtype=np.uint16)
+    trk_ps_nsclc_mask = np.zeros(n_cases, dtype=np.uint16)
 
     trk_drug_seqs: dict[int, set[str]] = defaultdict(set)
     trk_ps_drug_seqs: dict[int, set[str]] = defaultdict(set)
     comed_drug_seqs: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     trk_indi_by_drug: dict[str, Counter[str]] = defaultdict(Counter)
+    trk_reac_by_drug: dict[str, Counter[str]] = defaultdict(Counter)
 
     indi_cache: dict[str, tuple[bool, bool]] = {}
     drug_cache: dict[str, tuple[int, int]] = {}
@@ -621,9 +725,7 @@ def main() -> None:
         hit = indi_cache.get(ipt)
         if hit is not None:
             return hit
-        is_ns = bool(NSCLC_INCLUDE_RE.search(ipt) and not NSCLC_FALSE_POS_RE.search(ipt))
-        is_sol = bool(is_ns or (SOLID_TUMOR_RE.search(ipt) and not SOLID_EXCLUDE_RE.search(ipt)))
-        res = (is_sol, is_ns)
+        res = classify_indi_term(ipt)
         indi_cache[ipt] = res
         return res
 
@@ -649,6 +751,7 @@ def main() -> None:
     for q, zp in zip_paths:
         with zipfile.ZipFile(zp, "r") as zf:
             q_ps_seqs: dict[int, set[str]] = defaultdict(set)
+            q_trk_ps_seq_bits: dict[tuple[int, str], int] = defaultdict(int)
 
             drug_mem = find_zip_member(zf, "DRUG")
             if drug_mem:
@@ -681,6 +784,7 @@ def main() -> None:
                             if role == "PS":
                                 ps_drug_mask[cidx] |= t_bits
                                 trk_ps_drug_seqs[cidx].add(seq)
+                                q_trk_ps_seq_bits[(cidx, seq)] |= t_bits
                             trk_drug_seqs[cidx].add(seq)
                         if c_bits:
                             comed_mask[cidx] |= c_bits
@@ -708,13 +812,17 @@ def main() -> None:
                             has_solid_indi[cidx] = True
                             if iseq in q_ps_seqs.get(cidx, ()):
                                 has_ps_linked_solid_indi[cidx] = True
-                            if iseq in trk_ps_drug_seqs.get(cidx, ()):
-                                has_trk_ps_linked_solid_indi[cidx] = True
+                            tb = q_trk_ps_seq_bits.get((cidx, iseq), 0)
+                            if tb:
+                                trk_ps_solid_mask[cidx] |= tb
                         if is_ns:
-                            has_nsclc_indi[cidx] = True
-                            if iseq in trk_ps_drug_seqs.get(cidx, ()):
-                                has_trk_ps_linked_nsclc_indi[cidx] = True
+                            if iseq in q_ps_seqs.get(cidx, ()):
+                                has_ps_linked_nsclc_indi[cidx] = True
+                            tb = q_trk_ps_seq_bits.get((cidx, iseq), 0)
+                            if tb:
+                                trk_ps_nsclc_mask[cidx] |= tb
             del q_ps_seqs
+            del q_trk_ps_seq_bits
 
             reac_mem = find_zip_member(zf, "REAC")
             if reac_mem:
@@ -756,13 +864,26 @@ def main() -> None:
                         elif oc == "HO":
                             outc_mask[cidx] |= 2
 
-    # Build clean stratum masks (enforce PS-sequence-linked solid-tumor oncology for oncology strata)
+    # Build clean stratum masks (strictly enforce PS-sequence-linked solid & NSCLC indications)
     global_mask = np.ones(n_cases, dtype=np.bool_)
     solid_mask = has_ps_linked_solid_indi
-    nsclc_mask = solid_mask & has_nsclc_indi
-    non_nsclc_solid_mask = solid_mask & (~has_nsclc_indi)
+    nsclc_mask = solid_mask & has_ps_linked_nsclc_indi
+    non_nsclc_solid_mask = solid_mask & (~has_ps_linked_nsclc_indi)
     pediatric_onc_mask = solid_mask & (~np.isnan(case_age)) & (case_age < 18.0)
     monotherapy_mask = (active_drug_count == 1)
+    solid_monotherapy_mask = solid_mask & monotherapy_mask
+
+    def drug_exposed_mask(dname: str, sname: str, smask: np.ndarray) -> np.ndarray:
+        """Enforce drug-specific PS-to-indication linkage in oncology strata."""
+        bit = DRUG_BIT[dname]
+        base = smask & ((ps_drug_mask & bit) != 0)
+        if sname in ("Solid_Tumor_Oncology", "Non_NSCLC_Solid_TRK", "Pediatric_Oncology", "Solid_Tumor_Monotherapy"):
+            base = base & ((trk_ps_solid_mask & bit) != 0)
+        if sname == "Non_NSCLC_Solid_TRK":
+            base = base & ((trk_ps_nsclc_mask & bit) == 0)
+        elif sname == "NSCLC_Only":
+            base = base & ((trk_ps_nsclc_mask & bit) != 0)
+        return base
 
     print(
         f"[Pass 2] Complete ({time.time()-t0:.1f}s). Strata N: Global={int(global_mask.sum()):,}, "
@@ -831,9 +952,27 @@ def main() -> None:
                         if parts[i_iseq].strip() in trk_ps_drug_seqs.get(cidx, ()):
                             ipt = parts[i_pt].strip().upper()
                             if ipt:
-                                for dname in ["larotrectinib", "entrectinib", "repotrectinib"]:
+                                for dname in ["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib"]:
                                     if (ps_drug_mask[cidx] & DRUG_BIT[dname]) != 0:
                                         trk_indi_by_drug[dname][ipt] += 1
+
+            reac_mem = find_zip_member(zf, "REAC")
+            if reac_mem:
+                with zf.open(reac_mem) as f:
+                    hdr = f.readline().decode("utf-8", errors="replace").strip().lower().split("$")
+                    i_pid, i_pt = hdr.index("primaryid"), hdr.index("pt")
+                    for raw_line in f:
+                        parts = raw_line.decode("utf-8", errors="replace").rstrip("\r\n").split("$")
+                        if len(parts) <= i_pt or not parts[i_pid].isdigit():
+                            continue
+                        cidx = pid_to_idx.get(int(parts[i_pid]))
+                        if cidx not in trk_case_set:
+                            continue
+                        pt_u = parts[i_pt].strip().upper()
+                        if pt_u:
+                            for dname in ["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib"]:
+                                if (ps_drug_mask[cidx] & DRUG_BIT[dname]) != 0:
+                                    trk_reac_by_drug[dname][pt_u] += 1
 
     print(f"[Pass 3] THER & PS-linked indication forensics complete ({time.time()-t0:.1f}s).")
 
@@ -845,9 +984,9 @@ def main() -> None:
         bit = DRUG_BIT[dname]
         m_ps_g = (ps_drug_mask & bit) != 0
         m_any_g = (any_drug_mask & bit) != 0
-        m_ps_sol = m_ps_g & solid_mask
-        m_ps_non_nsclc = m_ps_g & non_nsclc_solid_mask
-        m_ps_nsclc = m_ps_g & nsclc_mask
+        m_ps_sol = drug_exposed_mask(dname, "Solid_Tumor_Oncology", solid_mask)
+        m_ps_non_nsclc = drug_exposed_mask(dname, "Non_NSCLC_Solid_TRK", non_nsclc_solid_mask)
+        m_ps_nsclc = drug_exposed_mask(dname, "NSCLC_Only", nsclc_mask)
         m_ps_ped = m_ps_g & (~np.isnan(case_age)) & (case_age < 18.0)
         m_ps_mono = m_ps_g & monotherapy_mask
 
@@ -894,13 +1033,13 @@ def main() -> None:
         ("NSCLC_Only", nsclc_mask),
         ("Pediatric_Oncology", pediatric_onc_mask),
         ("Monotherapy_Only", monotherapy_mask),
+        ("Solid_Tumor_Monotherapy", solid_monotherapy_mask),
     ]
     disp_rows: list[dict[str, Any]] = []
     for sname, smask in strata:
         n_coh = int(smask.sum())
         for dname in ["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib", "selitrectinib"]:
-            bit = DRUG_BIT[dname]
-            dmask = smask & ((ps_drug_mask & bit) != 0)
+            dmask = drug_exposed_mask(dname, sname, smask)
             n_d = int(dmask.sum())
             if n_d == 0:
                 continue
@@ -931,14 +1070,15 @@ def main() -> None:
 
     # -----------------------------------------------------------------------
     # 3. Strictly Disjoint (0-Overlap) Head-to-Head Active-Comparator Contrasts
-    #    + Within-Drug Pediatric (<18y) vs Adult (>=18y) Contrasts!
+    #    + Within-Drug Pediatric (<18y) vs Adult (>=18y) Contrasts (Global & Non-NSCLC)
     # -----------------------------------------------------------------------
     all_key_aes = [
-        "TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Cognitive_Confusion_Delirium",
-        "Peripheral_Neuropathy_Paresthesia", "Dysgeusia_Taste", "Weight_Gain_Hyperphagia",
-        "Skeletal_Fractures", "TRK_Withdrawal_Pain_Flare", "Strict_Withdrawal_Syndrome",
-        "Congestive_Heart_Failure", "QTc_Arrhythmia_Syncope", "Hyperuricemia_Gout",
-        "Hepatotoxicity_Transaminitis", "Myalgia_CPK_Elevation", "Vision_Disorders", "ILD_Pneumonitis",
+        "TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Dizziness_Strict_NoFall",
+        "Cognitive_Confusion_Delirium", "Peripheral_Neuropathy_Paresthesia", "Dysgeusia_Taste",
+        "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "TRK_Withdrawal_Pain_Flare",
+        "Strict_Withdrawal_Syndrome", "Congestive_Heart_Failure", "QTc_Arrhythmia_Syncope",
+        "Hyperuricemia_Gout", "Hepatotoxicity_Transaminitis", "Myalgia_CPK_Elevation",
+        "Vision_Disorders", "ILD_Pneumonitis",
     ]
     h2h_specs = [
         ("Larotrectinib_vs_Entrectinib", "Global_FAERS", global_mask, 2020, "larotrectinib", "entrectinib", all_key_aes),
@@ -947,22 +1087,26 @@ def main() -> None:
         ("Larotrectinib_vs_Entrectinib", "Pediatric_Oncology", pediatric_onc_mask, 2020, "larotrectinib", "entrectinib",
          ["TRK_CNS_Neuro_Composite", "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "Hepatotoxicity_Transaminitis", "Congestive_Heart_Failure", "Dizziness_Ataxia_Balance"]),
         ("Larotrectinib_vs_Entrectinib", "Monotherapy_Only", monotherapy_mask, 2020, "larotrectinib", "entrectinib",
-         ["TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Dysgeusia_Taste", "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "Congestive_Heart_Failure", "QTc_Arrhythmia_Syncope", "Hepatotoxicity_Transaminitis"]),
+         ["TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Peripheral_Neuropathy_Paresthesia", "Dysgeusia_Taste", "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "Strict_Withdrawal_Syndrome", "Congestive_Heart_Failure", "QTc_Arrhythmia_Syncope", "Hepatotoxicity_Transaminitis"]),
+        ("Larotrectinib_vs_Entrectinib", "Solid_Tumor_Monotherapy", solid_monotherapy_mask, 2020, "larotrectinib", "entrectinib",
+         ["Dizziness_Ataxia_Balance", "Peripheral_Neuropathy_Paresthesia", "Dysgeusia_Taste", "Strict_Withdrawal_Syndrome", "Congestive_Heart_Failure", "QTc_Arrhythmia_Syncope", "Hepatotoxicity_Transaminitis"]),
         ("Repotrectinib_vs_Larotrectinib", "Global_FAERS", global_mask, 2020, "repotrectinib", "larotrectinib", all_key_aes),
         ("Repotrectinib_vs_Larotrectinib_2024_2026Q3", "Global_FAERS", (case_year >= 2024), 2024, "repotrectinib", "larotrectinib", all_key_aes),
         ("Repotrectinib_vs_Larotrectinib_2024_2026Q3", "Solid_Tumor_Oncology", solid_mask & (case_year >= 2024), 2024, "repotrectinib", "larotrectinib", all_key_aes),
         ("Repotrectinib_vs_Entrectinib", "Global_FAERS", global_mask, 2020, "repotrectinib", "entrectinib", all_key_aes),
         ("Repotrectinib_vs_Entrectinib_2024_2026Q3", "Solid_Tumor_Oncology", solid_mask & (case_year >= 2024), 2024, "repotrectinib", "entrectinib", all_key_aes),
         ("Repotrectinib_vs_Entrectinib_2024_2026Q3", "NSCLC_Only", nsclc_mask & (case_year >= 2024), 2024, "repotrectinib", "entrectinib", all_key_aes),
-        ("Larotrectinib_vs_Taletrectinib_2024_2026Q3", "Global_FAERS", (case_year >= 2024), 2024, "larotrectinib", "taletrectinib",
-         ["TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Dysgeusia_Taste", "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "Hepatotoxicity_Transaminitis"]),
+        ("Repotrectinib_vs_Taletrectinib_2024_2026Q3", "NSCLC_Only", nsclc_mask & (case_year >= 2024), 2024, "repotrectinib", "taletrectinib",
+         ["Dizziness_Ataxia_Balance", "Dizziness_Strict_NoFall", "Dysgeusia_Taste", "Hepatotoxicity_Transaminitis", "Myalgia_CPK_Elevation", "Strict_Withdrawal_Syndrome"]),
+        ("Larotrectinib_vs_Taletrectinib_2024_2026Q3", "Solid_Tumor_Oncology", solid_mask & (case_year >= 2024), 2024, "larotrectinib", "taletrectinib",
+         ["TRK_CNS_Neuro_Composite", "Dizziness_Ataxia_Balance", "Dysgeusia_Taste", "Weight_Gain_Hyperphagia", "Skeletal_Fractures", "Strict_Withdrawal_Syndrome", "Hepatotoxicity_Transaminitis"]),
     ]
 
     h2h_rows: list[dict[str, Any]] = []
     for label, cname, cmask, ymin, da, db, aes in h2h_specs:
         ba, bb = DRUG_BIT[da], DRUG_BIT[db]
-        m_a = cmask & ((ps_drug_mask & ba) != 0) & ((any_drug_mask & bb) == 0)
-        m_b = cmask & ((ps_drug_mask & bb) != 0) & ((any_drug_mask & ba) == 0)
+        m_a = drug_exposed_mask(da, cname, cmask) & ((any_drug_mask & bb) == 0)
+        m_b = drug_exposed_mask(db, cname, cmask) & ((any_drug_mask & ba) == 0)
         assert int((m_a & m_b).sum()) == 0
         na, nb = int(m_a.sum()), int(m_b.sum())
         ov_ex = int((cmask & ((any_drug_mask & ba) != 0) & ((any_drug_mask & bb) != 0)).sum())
@@ -986,31 +1130,32 @@ def main() -> None:
                 **met,
             })
 
-    # Within-drug Pediatric (<18y) vs Adult (>=18y) contrasts for Larotrectinib & Entrectinib
+    # Within-drug Pediatric (<18y) vs Adult (>=18y) contrasts (Global AND indication-restricted Non_NSCLC_Solid_TRK!)
     for dname in ["larotrectinib", "entrectinib"]:
-        bit = DRUG_BIT[dname]
-        m_ped = ((ps_drug_mask & bit) != 0) & (~np.isnan(case_age)) & (case_age < 18.0)
-        m_adu = ((ps_drug_mask & bit) != 0) & (~np.isnan(case_age)) & (case_age >= 18.0)
-        na, nb = int(m_ped.sum()), int(m_adu.sum())
-        for ae in ["Skeletal_Fractures", "Weight_Gain_Hyperphagia", "Hepatotoxicity_Transaminitis",
-                   "Dizziness_Ataxia_Balance", "Cognitive_Confusion_Delirium", "Congestive_Heart_Failure",
-                   "TRK_Withdrawal_Pain_Flare", "Strict_Withdrawal_Syndrome"]:
-            amask = (ae_mask & AE_BIT[ae]) != 0
-            a = int((m_ped & amask).sum())
-            c = int((m_adu & amask).sum())
-            met = compute_2x2_metrics(a, na - a, c, nb - c)
-            h2h_rows.append({
-                "contrast": f"Pediatric_vs_Adult_{dname}",
-                "cohort": "Known_Age_Global",
-                "window": "2020-2026Q3",
-                "group_a": f"{dname}_pediatric_lt18",
-                "group_b": f"{dname}_adult_ge18",
-                "ae_cluster": ae,
-                "n_group_a_disjoint": na,
-                "n_group_b_disjoint": nb,
-                "overlap_excluded_n": 0,
-                **met,
-            })
+        for coh_lbl, coh_mask in [("Known_Age_Global", global_mask), ("Known_Age_Non_NSCLC_Solid", non_nsclc_solid_mask)]:
+            base_d = drug_exposed_mask(dname, "Non_NSCLC_Solid_TRK" if "Non_NSCLC" in coh_lbl else "Global_FAERS", coh_mask)
+            m_ped = base_d & (~np.isnan(case_age)) & (case_age < 18.0)
+            m_adu = base_d & (~np.isnan(case_age)) & (case_age >= 18.0)
+            na, nb = int(m_ped.sum()), int(m_adu.sum())
+            for ae in ["Skeletal_Fractures", "Weight_Gain_Hyperphagia", "Hepatotoxicity_Transaminitis",
+                       "Dizziness_Ataxia_Balance", "Cognitive_Confusion_Delirium", "Congestive_Heart_Failure",
+                       "TRK_Withdrawal_Pain_Flare", "Strict_Withdrawal_Syndrome"]:
+                amask = (ae_mask & AE_BIT[ae]) != 0
+                a = int((m_ped & amask).sum())
+                c = int((m_adu & amask).sum())
+                met = compute_2x2_metrics(a, na - a, c, nb - c)
+                h2h_rows.append({
+                    "contrast": f"Pediatric_vs_Adult_{dname}",
+                    "cohort": coh_lbl,
+                    "window": "2020-2026Q3",
+                    "group_a": f"{dname}_pediatric_lt18",
+                    "group_b": f"{dname}_adult_ge18",
+                    "ae_cluster": ae,
+                    "n_group_a_disjoint": na,
+                    "n_group_b_disjoint": nb,
+                    "overlap_excluded_n": 0,
+                    **met,
+                })
 
     h2h_df = pd.DataFrame(h2h_rows)
     h2h_df["q_bh"] = bh_fdr(h2h_df["fisher_p"].tolist())
@@ -1117,7 +1262,21 @@ def main() -> None:
     temp_df = pd.DataFrame(temp_rows)
     temp_df.to_csv(BASE_DIR / "faers_ntrk1_temporal_trends.csv", index=False)
 
-    # Save audit metadata
+    # Save audit metadata including PT-level forensics for withdrawal/dysesthesia, QTc/syncope, dizziness
+    pt_forensics: dict[str, dict[str, dict[str, int]]] = {}
+    for dname in ["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib"]:
+        rc = trk_reac_by_drug[dname]
+        pt_forensics[dname] = {
+            "withdrawal_and_dysesthesia_pts": {
+                k: rc[k] for k in sorted(STRICT_WITHDRAWAL_PTS | {"HYPERAESTHESIA", "ALLODYNIA"}) if rc[k] > 0
+            },
+            "qtc_arrhythmia_syncope_pts": {
+                k: rc[k] for k in sorted(QTC_ARRHYTHMIA_PTS) if rc[k] > 0
+            },
+            "dizziness_fall_presyncope_pts": {
+                k: rc[k] for k in sorted(DIZZINESS_ATAXIA_PTS) if rc[k] > 0
+            },
+        }
     meta_out = {
         "quarters": f"{QUARTERS[0]}-{QUARTERS[-1]} ({len(QUARTERS)} quarters)",
         "delete_files_loaded": len(delete_members_loaded),
@@ -1126,23 +1285,27 @@ def main() -> None:
         "canonical_surviving_cases": n_cases,
         "strata_counts": {sname: int(smask.sum()) for sname, smask in strata},
         "top_15_ps_linked_indications": {
-            d: trk_indi_by_drug[d].most_common(15) for d in ["larotrectinib", "entrectinib", "repotrectinib"]
+            d: trk_indi_by_drug[d].most_common(15) for d in ["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib"]
         },
+        "pt_level_forensics_global_ps": pt_forensics,
     }
     (CACHE_DIR / "faers_ntrk1_audit_meta.json").write_text(json.dumps(meta_out, indent=2) + "\n", encoding="utf-8")
 
     print("\n=== PILLAR 3 SUMMARY: NTRK/TRK INHIBITOR FAERS (2020Q1-2026Q3) ===")
-    print(demo_df[["drug", "n_ps_global", "n_ps_solid_oncology", "n_ps_non_nsclc_solid", "n_ps_nsclc_only", "n_ps_pediatric_lt18", "median_age_yr", "death_de_global_pct"]].to_string(index=False))
-    print("\n--- Core3 Solid_Tumor_Oncology Disproportionality ---")
-    s_disp = disp_df[(disp_df["cohort"] == "Solid_Tumor_Oncology") & (disp_df["drug"].isin(["larotrectinib", "entrectinib", "repotrectinib"]))]
+    print(demo_df[["drug", "n_ps_global", "n_ps_solid_oncology", "n_ps_non_nsclc_solid", "n_ps_nsclc_only", "pct_ps_nsclc_among_solid", "n_ps_pediatric_lt18", "median_age_yr", "death_de_global_pct"]].to_string(index=False))
+    print("\n--- Core4 (incl. Taletrectinib) Solid_Tumor_Oncology Disproportionality ---")
+    s_disp = disp_df[(disp_df["cohort"] == "Solid_Tumor_Oncology") & (disp_df["drug"].isin(["larotrectinib", "entrectinib", "repotrectinib", "taletrectinib"]))]
     print(s_disp[["drug", "ae_cluster", "a", "drug_ps_n", "pct_exposed", "ror", "ror_ci_low", "ror_ci_high", "ic025", "q_bh"]].to_string(index=False))
     print("\n--- Significant Head-to-Head & Pediatric-vs-Adult Contrasts (q_bh < 0.05) ---")
     s_h2h = h2h_df[h2h_df["q_bh"] < 0.05]
-    print(s_h2h[["contrast", "cohort", "ae_cluster", "a", "n_group_a_disjoint", "c", "n_group_b_disjoint", "ror", "ror_ci_low", "ror_ci_high", "q_bh"]].to_string(index=False))
-    print("\n--- Co-Reporting DDIs & Negative Controls ---")
-    print(ddi_df[["tki_group", "comed_class", "ae_cluster", "a", "n_tki_plus_comed", "ror", "ror_ci_low", "ror_ci_high", "q_bh", "ther_ae_cases_both_valid_bounds", "ther_ae_cases_confirmed_overlap"]].to_string(index=False))
+    print(s_h2h[["contrast", "cohort", "ae_cluster", "a", "n_group_a_disjoint", "c", "n_group_b_disjoint", "ror", "ror_ci_low", "ror_ci_high", "fisher_p", "q_bh"]].to_string(index=False))
+    print("\n--- Non-NSCLC Key Contrasts (All rows for Larotrectinib_vs_Entrectinib Non_NSCLC & Pediatric Non_NSCLC) ---")
+    nn_h2h = h2h_df[((h2h_df["contrast"] == "Larotrectinib_vs_Entrectinib") & (h2h_df["cohort"].isin(["Non_NSCLC_Solid_TRK", "Pediatric_Oncology", "Solid_Tumor_Monotherapy"]))) | (h2h_df["cohort"] == "Known_Age_Non_NSCLC_Solid")]
+    print(nn_h2h[["contrast", "cohort", "ae_cluster", "a", "n_group_a_disjoint", "c", "n_group_b_disjoint", "ror", "ror_ci_low", "ror_ci_high", "fisher_p", "q_bh"]].to_string(index=False))
+    print("\n--- PT-Level Forensics (Global PS) ---")
+    print(json.dumps(pt_forensics, indent=2))
     print("\n--- 2026 DailyMed SPL XML Audit ---")
-    print(label_df[["brand_name", "generic_name", "spl_version_verified", "published_date", "warn_cns", "warn_skeletal_fractures", "warn_chf", "warn_qtc", "warn_hyperuricemia", "warn_hepatotoxicity"]].to_string(index=False))
+    print(label_df[["brand_name", "generic_name", "spl_version_verified", "published_date", "warn_cns", "warn_skeletal_fractures", "warn_chf", "warn_qtc_arrhythmia", "warn_weight_gain", "adr_weight_gain_any_section", "adr_neuropathy_any_section", "adr_withdrawal_any_section"]].to_string(index=False))
 
 
 if __name__ == "__main__":
