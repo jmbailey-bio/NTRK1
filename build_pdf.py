@@ -65,12 +65,12 @@ FIGURE_CAPTIONS = {
     "figures/fig3_ntrk1_faers_pharmacovigilance.png": (
         "Figure 3. Primary 27-Quarter FDA FAERS Pharmacovigilance (2020Q1–2026Q3, N = 9,779,939 Unique Surviving Cases "
         "After Purging 60,429 Deleted Cases) and Pediatric/Weber Stratification. (A) Validated PS-linked Solid_Tumor_Oncology "
-        "(N = 760,122) log-scale RORs (95% CI) contrasting purified explicit larotrectinib Strict_Withdrawal_Syndrome (50.13) "
-        "against entrectinib CHF (4.42) and dysgeusia (7.02) and repotrectinib dizziness/ataxia (11.62; 32.4% of reports). "
+        "(N = 758,715) log-scale RORs (95% CI) contrasting purified explicit larotrectinib Strict_Withdrawal_Syndrome (59.44) "
+        "against entrectinib CHF (4.42) and dysgeusia (7.01) and repotrectinib dizziness/ataxia (11.62; 32.4% of reports). "
         "(B) Strictly disjoint (0-overlap) comparator ORs highlighting pediatric vs. adult entrectinib weight gain in "
-        "Non-NSCLC Solid (19.06, q = 0.0014) and fractures (Global 8.00, q = 0.0070), larotrectinib withdrawal (38.28), "
-        "hepatotoxicity (3.55), neuropathy (3.16), CHF (0.136), and dysgeusia (0.178) in Non-NSCLC, 2024–2026Q3 NSCLC "
-        "repotrectinib dizziness (2.72), and null Statin/Levothyroxine controls (q = 1.00). (C) Annual PS volume (2024 repo n = 90)."
+        "Non-NSCLC Solid (19.06, q = 0.0014) and fractures (Global 8.00, q = 0.0070), larotrectinib withdrawal in Solid Oncology "
+        "(7/480 vs. 0/1,208, OR = 38.28), Non-NSCLC hepatotoxicity (3.55), neuropathy (3.16), CHF (0.136), and dysgeusia (0.178), "
+        "2024–2026Q3 NSCLC repotrectinib dizziness (2.72), and null Statin/Levothyroxine controls (q = 1.00). (C) Annual PS volume (2024 repo n = 90)."
     ),
     "figures/fig4_ntrk1_structure_sasa.png": (
         "Figure 4. Seventeen-Crystal Atomic Atlas of Human TRKA (P04629), TRKB (4AT3), and TRKC (6KZD) and Positive-Occupancy "
@@ -85,8 +85,8 @@ FIGURE_CAPTIONS = {
         "Figure 5. The Blood–Brain Barrier (BBB) Paradox of TRK Pharmacology and Six RDKit-Validated Crystal-Anchored TRKA "
         "PROTAC Blueprints. (A) Full-precision Wager 6-component CNS-MPO versus TPSA (Å²) across 8 clinical/crystallographic "
         "TKIs, 2 published experimental degraders (CG416, CG428; PMID: 33058680), and 6 untested TRKA PROTAC blueprints "
-        "(TRKA-PROTAC-1..6), separating high-MPO TKIs (MPO ≥ 4.0) from bRo5 peripheral degraders (MW 725–1,021 Da, "
-        "TPSA 167–250 Å², MPO 1.00–2.16). (B) Uniform-bond-scale (fixedBondLength = 27 px, fixedFontSize = 24 px), "
+        "(TRKA-PROTAC-1..6), separating high-MPO TKIs (MPO ≥ 4.0) from putative peripherally restricted bRo5 degraders (MW 725–1,021 Da, "
+        "TPSA 167–250 Å², MPO 1.00–2.16). (B) Uniform-bond-scale (fixedBondLength = 27 px, fixedFontSize = 28 px), "
         "PCA-horizontalized rdCoordGen 2D structures (0 crossings, 0 PAINS/alerts, 12/12 unit tests passed) with authentic "
         "C4-(S)-lenalidomide and N-benzyl CH2 (S,2S,4R)-VH032 (PubChem CID 77232228)."
     ),

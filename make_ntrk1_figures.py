@@ -431,7 +431,7 @@ def make_fig3() -> None:
         axA.errorbar(xs, ys, xerr=[xlo, xhi], fmt=mk, color=col, ecolor=col, elinewidth=1.1, capsize=2.0,
                      markersize=4.1, markeredgecolor="black", markeredgewidth=0.35, label=lbl, zorder=4)
 
-    axA.text(46.0, -0.50, "Laro 50.1†", fontsize=6.0, fontweight="bold", color=C_BLUE, va="center", ha="center")
+    axA.text(46.0, -0.50, "Laro 59.4†", fontsize=6.0, fontweight="bold", color=C_BLUE, va="center", ha="center")
     axA.text(11.6, 0.78, "Repo 11.6†", fontsize=6.0, fontweight="bold", color=C_AMBER, va="center", ha="center")
     axA.text(10.5, 2.00, "Entr 7.0†", fontsize=6.0, fontweight="bold", color=C_RED, va="center", ha="left")
     axA.text(6.6, 4.00, "Entr 4.4†", fontsize=6.0, fontweight="bold", color=C_RED, va="center", ha="left")
@@ -441,7 +441,7 @@ def make_fig3() -> None:
     axA.set_yticks(y_base)
     axA.set_yticklabels([x[1] for x in ae_order], fontsize=6.5, fontweight="bold")
     axA.invert_yaxis()
-    axA.set_xlabel("Solid Tumor Oncology ROR (95% CI, N = 760,122)")
+    axA.set_xlabel("Solid Tumor Oncology ROR (95% CI, N = 758,715)")
     axA.set_title("Solid-Tumor Disproportionality (TRK TKIs)", pad=6)
     axA.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=6.0)
 
@@ -452,7 +452,7 @@ def make_fig3() -> None:
     sel_contrasts = [
         ("Pediatric_vs_Adult_entrectinib", "Known_Age_Non_NSCLC_Solid", "Weight_Gain_Hyperphagia", "Ped/Ad Entr Wt (Non-NSCLC)†", C_PURPLE),
         ("Pediatric_vs_Adult_entrectinib", "Known_Age_Global", "Skeletal_Fractures", "Ped/Ad Entr Fractures†", C_PURPLE),
-        ("Larotrectinib_vs_Entrectinib", "Solid_Tumor_Oncology", "Strict_Withdrawal_Syndrome", "Laro/Entr Withdrawal†", C_BLUE),
+        ("Larotrectinib_vs_Entrectinib", "Solid_Tumor_Oncology", "Strict_Withdrawal_Syndrome", "Laro/Entr Withdrawal (Solid)†", C_BLUE),
         ("Larotrectinib_vs_Entrectinib", "Non_NSCLC_Solid_TRK", "Hepatotoxicity_Transaminitis", "Laro/Entr Hepato (Non-NSCLC)†", C_BLUE),
         ("Larotrectinib_vs_Entrectinib", "Non_NSCLC_Solid_TRK", "Peripheral_Neuropathy_Paresthesia", "Laro/Entr Neurop (Non-NSCLC)†", C_BLUE),
         ("Repotrectinib_vs_Entrectinib_2024_2026Q3", "NSCLC_Only", "Dizziness_Ataxia_Balance", "Repo/Entr Dizz (NSCLC 24–26)†", C_AMBER),
@@ -696,7 +696,7 @@ def render_protac_2d(smiles: str, width: int = 920, height: int = 310) -> Image.
     drawer = rdMolDraw2D.MolDraw2DCairo(width, height)
     opts = drawer.drawOptions()
     opts.fixedBondLength = 27.0
-    opts.fixedFontSize = 24
+    opts.fixedFontSize = 28
     opts.bondLineWidth = 2.2
     opts.padding = 0.04
     opts.addStereoAnnotation = True
@@ -733,7 +733,7 @@ def make_fig5() -> None:
     axA.axvspan(160, 262, ymin=0.0, ymax=(3.75 - y_min) / (y_max - y_min), color="#dcfce7", alpha=0.50, zorder=0)
     axA.text(57.0, 6.42, "High CNS-MPO Zone (MPO ≥ 4.0)\nMacrocycles + Larotrectinib (P-gp efflux)",
              ha="left", va="top", fontsize=6.1, fontweight="bold", color="#1e40af")
-    axA.text(210, 3.62, "BBB-Excluded Peripheral Zone (MW 725–1,021 Da, TPSA >165 Å²)\nSpares CNS TRKB/C (not DRG/bone); leaves CNS sanctuary",
+    axA.text(210, 3.62, "Putative Peripheral-Restriction Zone (MW 725–1,021 Da, TPSA >165 Å²)\nHypothesized CNS TRKB/C sparing (untested; CNS sanctuary risk)",
              ha="center", va="top", fontsize=5.85, fontweight="bold", color="#166534")
 
     cat_style = {
@@ -792,7 +792,7 @@ def make_fig5() -> None:
     axA.set_ylim(y_min, y_max)
     axA.set_xlabel("Topological Polar Surface Area — TPSA (Å²)")
     axA.set_ylabel("Wager CNS-MPO (0–6)")
-    axA.set_title("The BBB Paradox of TRK Pharmacology: CNS-Penetrant TKIs vs. BBB-Excluded TRKA Degraders", pad=5)
+    axA.set_title("The BBB Paradox of TRK Pharmacology: CNS-Penetrant TKIs vs. Peripherally Restricted TRKA Degrader Hypotheses", pad=5)
 
     # --- Panel B: 3x2 Full-Width Grid of 6 RDKit-Validated Crystal-Anchored TRKA PROTAC Blueprints ---
     gs_b = gridspec.GridSpecFromSubplotSpec(3, 2, subplot_spec=gs_outer[1], hspace=0.34, wspace=0.04)
